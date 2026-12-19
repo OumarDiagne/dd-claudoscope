@@ -1,0 +1,30 @@
+{
+  "name": "@compte-github/claudoscope",
+  "version": "0.0.0",
+  "description": "Linter déterministe et hors ligne pour les fichiers CLAUDE.md.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "claudoscope": "./dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@compte-github/claudoscope-core": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/compte-github/claudoscope.git",
+    "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
+}

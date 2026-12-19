@@ -1,0 +1,27 @@
+{
+  "name": "@compte-github/claudoscope-core",
+  "version": "0.0.0",
+  "description": "Cœur pur de Claudoscope : sélection des fichiers, parsing, règles.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/compte-github/claudoscope.git",
+    "directory": "packages/core"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
+}
