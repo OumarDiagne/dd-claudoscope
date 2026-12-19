@@ -46,6 +46,33 @@ Claudoscope est un linter déterministe, local et hors ligne. Il détecte ces pr
 
 ## 3. Design
 
+### 3.0 Parcours : qui fait quoi, où
+
+Deux acteurs : le **créateur** (mainteneur de Claudoscope) et l'**utilisateur** (une personne qui vérifie son propre projet). Seuls trois éléments sont en ligne, tous sur GitHub : le code source, la CI du dépôt et le registre GitHub Packages. L'analyse elle-même tourne toujours sur le poste de l'utilisateur, sans réseau.
+
+**Côté créateur**
+
+| Étape | Action | Où | Résultat attendu |
+|---|---|---|---|
+| C1. Développer | Écrire le code et les tests, lancer `pnpm verify` | Poste local | Lint, types et tests au vert |
+| C2. Partager le code | `git push` vers le dépôt | En ligne (GitHub) | La CI relance `pnpm verify` sous Windows et passe |
+| C3. Fabriquer l'outil | `pnpm -r pack` | Poste local | Deux fichiers `.tgz` (core et CLI) |
+| C4a. Faire tester (avant publication) | Envoyer les deux `.tgz` à un testeur | Hors registre (fichiers transmis) | Le testeur peut installer sans token |
+| C4b. Diffuser (après validation) | Publier core puis le CLI sur GitHub Packages, donner à l'utilisateur l'accès aux deux paquets | En ligne (GitHub Packages) | Les paquets sont installables par les personnes autorisées |
+
+**Côté utilisateur**
+
+| Étape | Action | Où | Résultat attendu |
+|---|---|---|---|
+| U1. Préparer l'accès (une fois, cas C4b seulement) | Créer un token `read:packages`, ajouter le `.npmrc` qui associe `@oumardiagne` au registre | Poste local + GitHub | npm sait où trouver les paquets |
+| U2. Installer | `npm install` des deux `.tgz` (cas C4a) ou de `@oumardiagne/claudoscope` (cas C4b) | Local, ou téléchargement depuis GitHub Packages | La commande `claudoscope` est disponible |
+| U3. Analyser | `npx claudoscope` à la racine de son projet | Poste local, hors ligne, lecture seule | Une ligne par problème, puis un bilan |
+| U4. Lire le verdict | Code de retour | — | `0` rien de bloquant, `1` au moins un problème au seuil, `2` mauvaise commande ou erreur interne |
+| U5. Corriger et relancer | Modifier ses `CLAUDE.md`, relancer U3 | Poste local | Code `0` |
+| U6. Automatiser (facultatif) | Même commande dans sa propre CI, avec `--format json` | En ligne (sa CI) | Sa CI échoue si un problème réapparaît |
+
+Le détail de chaque étape est donné dans la suite : surface produit (§3.1) pour U3 à U6, architecture (§3.3) pour C1 et C2, distribution (§3.3) et tranche verticale (§3.4) pour C3, C4 et U1, U2.
+
 ### 3.1 Surface produit
 
 **Commande** : `claudoscope [chemin]`. Le chemin vaut le dossier courant par défaut, parce que l'usage visé est « je lance l'outil dans mon dépôt ».
