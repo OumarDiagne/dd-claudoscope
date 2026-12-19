@@ -6,8 +6,8 @@
     "noEmit": true,
     "types": ["node"],
     "paths": {
-      "@compte-github/claudoscope-core": ["./packages/core/src/index.ts"]
+      "@oumardiagne/claudoscope-core": ["./packages/core/src/index.ts"]
     }
   },
-  "include": ["packages/*/test/**/*.ts", "vitest.config.ts"]
+  "include": ["packages/*/test/**/*.ts", "test/**/*.ts", "vitest.config.ts"]
 }

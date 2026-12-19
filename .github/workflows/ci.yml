@@ -1,0 +1,24 @@
+# CI du dépôt lui-même (design doc §3.2) : OS cible et version minimale de Node.
+# Ce n'est pas une surface produit : l'action CI distribuée reste un non-objectif.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify

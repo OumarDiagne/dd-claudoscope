@@ -26,3 +26,5 @@ Voir [design-doc.md](design-doc.md) pour le périmètre et l'architecture.
 | `pnpm test`      | Lance les tests (vitest)                              |
 | `pnpm coverage`  | Tests avec couverture (seuil de 90 % sur `core`)      |
 | `pnpm build`     | Compile `core` puis `cli` dans leurs dossiers `dist/` |
+| `pnpm verify`    | Lint, types, tests et couverture (comme la CI)        |
+| `pnpm claudoscope [options]` | Recompile puis lance le CLI (ex. `pnpm claudoscope --version`) |

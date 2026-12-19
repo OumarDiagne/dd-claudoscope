@@ -1,6 +1,6 @@
 # Claudoscope : design doc
 
-*Version finale du 19/12/2026*
+*Version finale du 19/12/2026, amendée le 20/12/2026 (livrable en deux tarballs, accès aux deux paquets, précisions de déterminisme)*
 
 ## 1. Contexte
 
@@ -60,6 +60,8 @@ Claudoscope est un linter déterministe, local et hors ligne. Il détecte ces pr
 
 **Reconnaissance d'un import** : un `@` n'est reconnu comme import qu'en début de texte ou après une espace, pour qu'une adresse e-mail ne soit jamais prise pour un import.
 
+**Extraction depuis le source brut** : mdast sert à délimiter les zones de texte (hors code et hors commentaires HTML), mais le chemin et la colonne d'un import sont lus dans le source brut, entre les positions `start.offset` et `end.offset` du nœud. La valeur `value` d'un nœud texte est déjà transformée (échappements `\_`, références `&amp;`, emphase qui découpe le nœud) et fausserait le chemin comme la colonne.
+
 **Liens `.md`** : on retire l'ancre `#…` avant de vérifier le fichier, et on ne vérifie pas l'ancre elle-même.
 
 **Normalisation** : fichiers lus en UTF-8 sans BOM, fins de ligne CRLF ramenées à LF, et un saut de ligne final ne compte pas comme une ligne supplémentaire.
@@ -94,6 +96,7 @@ Le préfixe générique `sk-` est exclu, car il est trop bruyant. Ajouter un mot
 | `node:util` `parseArgs` dans `cli` | Aucune dépendance pour cinq options. |
 | vitest, avec un seuil de 90 % des lignes sur `core` | Snapshots de sortie et seuil de couverture pour une seule dépendance de développement. |
 | Biome | Un seul outil pour le lint et le formatage. |
+| GitHub Actions sous `windows-latest`, Node 24, pour le dépôt lui-même | Exécute `pnpm verify` sur l'OS cible et la version minimale de Node ; ce n'est pas une surface produit (l'action CI distribuée reste un non-objectif). |
 
 ### 3.3 Architecture en frontières
 
@@ -107,7 +110,9 @@ packages/cli  ──dépend de──▶  packages/core  ──dépend de──�
 - **Entrée** : `{ files: {path, content}[], exists(path): boolean }`. Les chemins sont relatifs à la racine, avec des `/`.
 - **Sortie** : `Finding[]` (`ruleId`, `severity`, `path`, `line`, `column`, `message`), triée par chemin, puis ligne, puis colonne, puis règle.
 - **Exporte aussi** `isTargetFile(path)` : savoir quels fichiers analyser est une connaissance métier, elle reste donc dans `core`.
-- **Organisation interne** : un module de parsing, puis les règles dans `rules/`, puis une fonction `lint()` qui les orchestre.
+- **Organisation interne** : un module de parsing, un module de chemins, puis les règles dans `rules/`, puis une fonction `lint()` qui les orchestre.
+- **Module de chemins** : `core` n'ayant pas accès à `node:path`, il réimplémente en POSIX pur la résolution relative, la normalisation de `.` et `..`, et la détection des chemins hors dépôt (absolus, `~/`, lettre de lecteur, remontée au-dessus de la racine). Un chemin hors dépôt n'est jamais transmis à `exists`.
+- **Tri** : les chaînes sont comparées par unités de code (`a < b`), jamais avec `localeCompare`, dont le résultat dépend de la locale et de la version d'ICU de la machine.
 - **Modèle de règle** : `{ id, severity, docs, check(ctx) => Finding[] }`. `id` est stable et sert de clé dans la sortie (`dead-import`, par exemple), `severity` vaut `error` ou `warn` (les valeurs que compare `--fail-on`), `docs` est une phrase de documentation, et `check` est une fonction pure qui reçoit le fichier analysé et `exists`.
 
 **`@<compte-github>/claudoscope`** (le CLI, avec le binaire `claudoscope`)
@@ -116,8 +121,9 @@ packages/cli  ──dépend de──▶  packages/core  ──dépend de──�
 - **Erreurs** : un chemin illisible ou un argument invalide donne le code 2.
 
 **Distribution sur GitHub Packages** *(doc GitHub)*
-- **Scope** : `<compte-github>` est le login du compte GitHub personnel propriétaire du dépôt, écrit en minuscules ; GitHub Packages n'accepte que des paquets scopés.
-- **Accès** : avec un compte personnel, chaque personne qui installe l'outil doit recevoir un accès au paquet et créer son propre token.
+- **Scope** : `<compte-github>` est le login du compte GitHub personnel propriétaire du dépôt, écrit en minuscules ; GitHub Packages n'accepte que des paquets scopés. Valeur retenue : `oumardiagne`, pour le dépôt `https://github.com/OumarDiagne/dd-claudoscope` ; les paquets s'appellent donc `@oumardiagne/claudoscope-core` et `@oumardiagne/claudoscope`.
+- **Accès** : avec un compte personnel, chaque personne qui installe l'outil doit recevoir un accès aux **deux** paquets (`claudoscope-core` et `claudoscope`) et créer son propre token.
+- **Ordre et versions** : `core` est publié avant le CLI, car le `workspace:*` du CLI est réécrit en version exacte au moment du `pack`. Les deux paquets partagent toujours la même version, et un test le vérifie.
 - **Dépôt** : le code est hébergé sur GitHub, car le champ `repository` de chaque paquet doit correspondre à l'URL du dépôt.
 - **Authentification** : installer comme publier exige un token, y compris pour lire. Sur les postes, c'est un personal access token *classique* (scope `read:packages` pour installer) ; dans GitHub Actions, c'est le `GITHUB_TOKEN`.
 - **Configuration** : un `.npmrc` associe le scope au registre (`@<compte-github>:registry=https://npm.pkg.github.com`) ; pnpm lit ce même fichier. Le token n'est jamais commité.
@@ -133,7 +139,7 @@ packages/cli  ──dépend de──▶  packages/core  ──dépend de──�
 
 **Pourquoi celle-là** : c'est la seule règle qui traverse toutes les frontières et qui produit un code 1.
 
-**Livrable** : un tarball issu de `pnpm pack`, installable localement, sans publication.
+**Livrable** : les deux tarballs issus de `pnpm -r pack` (`core` et CLI), installés ensemble en une seule commande (`npm install ./core.tgz ./cli.tgz`), sans publication. Le tarball du CLI seul ne suffit pas : sa dépendance vers `core` serait cherchée sur un registre, où elle n'existe pas encore.
 
 **Fixtures** : les dépôts de test de bout en bout sont écrits dans un dossier temporaire pendant le test, et les faux secrets sont assemblés par concaténation. Ainsi, aucun `CLAUDE.md` fautif ni motif de secret littéral ne vit dans le dépôt, ce qui rend le dogfooding possible et évite d'alerter un scanner de secrets.
 
@@ -163,12 +169,12 @@ packages/cli  ──dépend de──▶  packages/core  ──dépend de──�
 
 1. `core` n'importe aucun module `node:*` et ne fait aucune entrée-sortie ; toutes les entrées-sorties vivent dans `cli`.
 2. La dépendance va dans un seul sens : `cli` → `core`, jamais l'inverse.
-3. Les mêmes fichiers donnent la même sortie octet pour octet sur tout OS : constats triés, chemins relatifs avec des `/`, existence des fichiers vérifiée en respectant la casse.
+3. Les mêmes fichiers donnent la même sortie octet pour octet sur tout OS : constats triés par comparaison d'unités de code (jamais selon la locale), chemins relatifs avec des `/`, existence des fichiers vérifiée en respectant la casse.
 4. Aucun accès réseau, et aucune exécution de code ou de commande provenant du dépôt analysé.
 5. L'outil est en lecture seule : il ne crée, ne modifie ni ne supprime aucun fichier du dépôt analysé.
 6. Un secret n'apparaît jamais en clair dans un constat ; le masquage se fait dans `core`, pour que chaque surface en hérite.
 7. Chaque règle a un `id` stable, une gravité, une documentation d'une ligne, une fonction `check` pure, une fixture saine et une fixture fautive ; ajouter une règle ne modifie aucune autre règle.
-8. Le code de retour vaut 1 si et seulement si au moins un constat atteint le seuil `--fail-on` (`error` par défaut) ; par défaut, les avertissements ne changent pas le code de retour.
+8. Le code de retour vaut 1 si et seulement si au moins un constat atteint le seuil `--fail-on` (`error` par défaut) ; par défaut, les avertissements ne changent pas le code de retour. Toute exception interne est rattrapée et donne le code 2, jamais le 1 qu'un plantage non rattrapé de Node produirait.
 9. Les formats texte et JSON sont des contrats protégés par snapshot : toute modification doit être volontaire.
 10. Un chemin hors du dépôt n'est jamais vérifié.
 
@@ -176,13 +182,13 @@ packages/cli  ──dépend de──▶  packages/core  ──dépend de──�
 
 | Phase | Preuve observable |
 |---|---|
-| 0. Squelette | `pnpm build && pnpm test` passe. Ajouter `import "node:fs"` dans `core` fait échouer la vérification automatique. |
+| 0. Squelette | `pnpm verify` (lint, types, tests et couverture) passe, en local et en CI sous Windows. Ajouter `import "node:fs"` dans `core` fait échouer la vérification automatique. |
 | 1. Tranche `dead-import` | Sur la fixture « import mort », les sorties texte et JSON correspondent à leurs snapshots et le code vaut 1. Sur la fixture saine, le code vaut 0. Un import entre backticks n'est pas signalé, ni une adresse e-mail, ni un import placé dans un commentaire HTML. `--inconnu` donne le code 2. |
 | 2. `max-lines` et `dead-link` | Un fichier de 201 lignes donne un avertissement et le code 0, ou le code 1 avec `--fail-on warn` ; à 200 lignes, aucun constat. Un lien `x.md#ancre` mort est signalé. |
 | 3. `secret` | Chaque motif de la liste est détecté, y compris dans un bloc de code ou un commentaire HTML, et le code vaut 1. Une recherche de la valeur brute dans la sortie ne renvoie rien. |
 | 4. Déterminisme | Sous Windows, deux exécutions sur les mêmes fixtures donnent une sortie identique octet pour octet, avec des chemins affichés en `/`. Une fixture en fins de ligne CRLF donne la même sortie que sa version LF. `@Docs/a.md` est signalé quand le fichier s'appelle `docs/a.md`, alors même que le système de fichiers de Windows ne distingue pas la casse. La couverture de `core` est d'au moins 90 %. |
 | 5. Dogfooding | Lancé à la racine du dépôt Claudoscope, qui a son propre `CLAUDE.md`, `claudoscope --fail-on warn` sort avec le code 0, et le dépôt est identique avant et après l'exécution. |
-| 6. Distribution | `npx` sur le tarball issu de `pnpm pack`, lancé dans un dossier vierge, reproduit les snapshots. La publication sur GitHub Packages reste une action humaine ; ensuite, `pnpm add @<compte-github>/claudoscope` dans un dossier vierge, avec un token `read:packages`, installe un binaire qui reproduit les snapshots. |
+| 6. Distribution | Dans un dossier vierge, sans réseau, `npm install` des deux tarballs issus de `pnpm -r pack` puis `npx claudoscope` reproduit les snapshots. La publication sur GitHub Packages reste une action humaine ; ensuite, `pnpm add @<compte-github>/claudoscope` dans un dossier vierge, avec un token `read:packages`, installe un binaire qui reproduit les snapshots. |
 
 ## 7. Questions ouvertes
 

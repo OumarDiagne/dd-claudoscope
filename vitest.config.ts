@@ -4,13 +4,13 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
-      "@compte-github/claudoscope-core": fileURLToPath(
+      "@oumardiagne/claudoscope-core": fileURLToPath(
         new URL("./packages/core/src/index.ts", import.meta.url),
       ),
     },
   },
   test: {
-    include: ["packages/*/test/**/*.test.ts"],
+    include: ["packages/*/test/**/*.test.ts", "test/**/*.test.ts"],
     coverage: {
       provider: "v8",
       include: ["packages/core/src/**/*.ts"],

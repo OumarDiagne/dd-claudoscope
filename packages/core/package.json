@@ -1,5 +1,5 @@
 {
-  "name": "@compte-github/claudoscope-core",
+  "name": "@oumardiagne/claudoscope-core",
   "version": "0.0.0",
   "description": "Cœur pur de Claudoscope : sélection des fichiers, parsing, règles.",
   "license": "MIT",
@@ -10,15 +10,19 @@
       "import": "./dist/index.js"
     }
   },
+  "scripts": {
+    "prepack": "tsc -b --force"
+  },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=24"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/compte-github/claudoscope.git",
+    "url": "git+https://github.com/OumarDiagne/dd-claudoscope.git",
     "directory": "packages/core"
   },
   "publishConfig": {

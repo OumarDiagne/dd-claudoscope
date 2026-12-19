@@ -19,8 +19,26 @@ Options :
   --version    Affiche la version
 `;
 
-/** Point d'entrée testable : analyse les arguments et renvoie le code de retour. */
+/**
+ * Point d'entrée testable : analyse les arguments et renvoie le code de retour.
+ * Toute exception interne donne le code 2 : sans ce filet, Node sortirait avec
+ * le code 1, qui signifie « constats trouvés » (design doc §5, invariant 8).
+ */
 export function run(argv: readonly string[], io: Io): number {
+  try {
+    return execute(argv, io);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    try {
+      io.stderr(`claudoscope : erreur interne : ${message}\n`);
+    } catch {
+      // La sortie d'erreur elle-même a échoué : le code de retour reste le seul signal.
+    }
+    return EXIT_USAGE;
+  }
+}
+
+function execute(argv: readonly string[], io: Io): number {
   let values: { help?: boolean | undefined; version?: boolean | undefined };
   try {
     ({ values } = parseArgs({

@@ -36,6 +36,15 @@ describe("cli : santé", () => {
     expect(io.err).not.toBe("");
   });
 
+  it("une exception interne renvoie 2, jamais 1", () => {
+    const io = capture();
+    io.stdout = () => {
+      throw new Error("panne simulée");
+    };
+    expect(run(["--version"], io)).toBe(EXIT_USAGE);
+    expect(io.err).toContain("panne simulée");
+  });
+
   it("VERSION correspond à package.json", () => {
     const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
       version: string;
