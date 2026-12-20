@@ -22,3 +22,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
+      # Dogfooding (gate 5) : le dépôt s'applique ses propres règles, avertissements compris.
+      - run: pnpm claudoscope --fail-on warn
+      # Lecture seule (invariant 5) : l'analyse ne laisse aucune trace dans l'arbre de travail.
+      - name: Arbre de travail inchangé
+        run: |
+          $changes = git status --porcelain
+          if ($changes) {
+            Write-Output $changes
+            Write-Error "L'analyse a modifié l'arbre de travail."
+            exit 1
+          }

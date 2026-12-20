@@ -52,9 +52,11 @@ Un commit par étape, `pnpm verify` vert à chaque fois, commits sur `main`. Fix
 | Étape | Contenu | État |
 |---|---|---|
 | H1 | Déterminisme au niveau du CLI : CRLF sur disque, ordre de création, `@Docs/a.md`, processus réel | fait |
-| H2 | Lecture seule, dogfooding en CI, README, mise à jour du suivi | à faire |
+| H2 | Lecture seule, dogfooding en CI, README, mise à jour du suivi | fait |
 
 H1 est terminée : `packages/cli/test/determinism.test.ts` ajoute 10 tests (349 au total) et le gate 4 passe. Aucun snapshot n'a changé, et la couverture de `core` reste à 100 % des lignes. Le test du binaire lance `tsc -b` avant de commencer (rapide quand `dist` est à jour), ce qui le rend autonome, y compris avec `pnpm test` seul sur un dépôt fraîchement cloné.
+
+H2 est terminée : `packages/cli/test/readonly.test.ts` compare l'arborescence complète (noms, tailles, dates, empreintes) avant et après `run`, avec constats, sans constat et sur une erreur d'usage, et vérifie que la comparaison détecte bien une modification. `.github/workflows/ci.yml` lance `pnpm claudoscope --fail-on warn` après `pnpm verify`, puis échoue si `git status --porcelain` n'est pas vide. En local, la commande sort avec le code 0 et l'arbre de travail est identique avant et après. **En CI, le gate 5 reste à constater** après le premier envoi du dépôt. Le `README.md` est à jour. Les phases 4 et 5 sont terminées ; la prochaine étape est la phase 6 (distribution).
 
 ## H1. Déterminisme (gate 4)
 
