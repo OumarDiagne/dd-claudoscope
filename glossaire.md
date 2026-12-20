@@ -10,12 +10,13 @@ Ce fichier explique en quelques mots les termes techniques que l'on rencontre da
 | **Claudoscope** | Outil qui vérifie les fichiers `CLAUDE.md` d'un dépôt : imports et liens morts, fichiers trop longs, secrets commités. Il fonctionne en local, hors ligne et donne toujours le même résultat pour les mêmes fichiers. |
 | **CLI** | Abréviation de « command-line interface », une interface en ligne de commande. C'est la partie de Claudoscope que l'on lance dans un terminal : elle lit le dépôt, affiche le résultat et fixe le code de retour. |
 | **Code de retour** | Nombre qu'une commande renvoie en se terminant, lu par les scripts et la CI. Pour Claudoscope : `0` si rien n'atteint le seuil, `1` si au moins un constat l'atteint, `2` en cas d'erreur d'usage ou d'erreur interne. |
-| **Constat** | Un problème signalé par une règle. Il indique le fichier, la ligne, la colonne, la gravité et un message. |
+| **Constat** | Un problème signalé par une règle (`Finding` dans le code). Il indique le fichier, la ligne, la colonne, la gravité et un message. |
 | **Core** | Le « moteur » de Claudoscope : le paquet qui contient les règles et la logique d'analyse. Il ne lit jamais le disque lui-même, ce qui le rend simple à tester. |
 | **Dépôt** | Le dossier d'un projet dont l'historique est suivi avec Git. Claudoscope analyse le dépôt indiqué, ou le dossier courant par défaut. |
 | **Design doc** | Le fichier `design-doc.md`, document de référence du projet : ce que l'outil fait et ne fait pas, son architecture, ses règles et les critères de validation. |
 | **Dogfooding** | Usage de son propre outil sur son propre projet (« manger sa propre cuisine »). Ici, lancer Claudoscope sur le `CLAUDE.md` de Claudoscope pour vérifier qu'il passe sans reproche. |
 | **`--fail-on`** | Option qui fixe à partir de quelle gravité la commande renvoie le code `1` : `error` par défaut, ou `warn` pour un contrôle strict. On la choisit dans la commande, par exemple dans le fichier de la CI. |
+| **Finding** | Nom anglais du **constat**, utilisé dans le code et dans le JSON : c'est le type `Finding`, avec les champs `ruleId`, `severity`, `path`, `line`, `column` et `message`. Le moteur (**core**) renvoie une liste de `Finding` triée, toujours dans le même ordre. |
 | **Fixtures** | Jeux d'exemple fabriqués pour les tests, en général un dépôt sain et un dépôt fautif. Ils sont créés dans un dossier temporaire pendant le test, puis effacés. |
 | **Gate** | « Porte de validation » : un critère observable à satisfaire avant de passer à l'étape suivante. Le design doc en fixe un par phase du projet. |
 | **Gravité** | Niveau d'importance d'un constat : **erreur** (`error`, quelque chose est cassé) ou **avertissement** (`warn`, à corriger mais non bloquant par défaut). |
