@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { textZones } from "../src/parse.js";
+import { parse } from "../src/parse.js";
 import { normalize, positionAt } from "../src/source.js";
 
 /** Texte brut de chaque zone, pour des assertions lisibles. */
 function zoneTexts(source: string): string[] {
-  return textZones(source).map((zone) => source.slice(zone.start, zone.end));
+  return parse(source).zones.map((zone) => source.slice(zone.start, zone.end));
+}
+
+/** Cible et position (ligne:colonne n'étant pas utile ici, le décalage) de chaque lien. */
+function links(source: string): [string, number][] {
+  return parse(source).links.map((link) => [link.url, link.start]);
 }
 
 describe("normalize", () => {
@@ -37,9 +42,61 @@ describe("positionAt", () => {
   });
 });
 
-describe("textZones", () => {
+describe("parse : liens", () => {
   it("ne renvoie rien pour un fichier vide", () => {
-    expect(textZones("")).toEqual([]);
+    expect(parse("")).toEqual({ zones: [], links: [] });
+  });
+
+  it("lit un lien avec sa cible et le décalage de son `[`", () => {
+    expect(links("Voir [le guide](docs/guide.md) ici")).toEqual([["docs/guide.md", 5]]);
+  });
+
+  it("garde l'ancre dans la cible et ignore le titre", () => {
+    expect(links('[a](x.md#section "titre")')).toEqual([["x.md#section", 0]]);
+  });
+
+  it("lit une cible entre chevrons, avec espaces", () => {
+    expect(links("[a](<mon fichier.md>)")).toEqual([["mon fichier.md", 0]]);
+  });
+
+  it("garde les %xx de la cible tels quels", () => {
+    expect(links("[a](mon%20fichier.md)")).toEqual([["mon%20fichier.md", 0]]);
+  });
+
+  it("lit une définition de lien, au début de la ligne", () => {
+    expect(links("[ref]: docs/a.md\n")).toEqual([["docs/a.md", 0]]);
+  });
+
+  it("ne compte pas l'usage d'une référence, seulement sa définition", () => {
+    expect(links("Voir [texte][ref].\n\n[ref]: a.md\n")).toEqual([["a.md", 20]]);
+  });
+
+  it("lit un lien d'autolien avec son schéma", () => {
+    expect(links("<https://exemple.fr/a.md>")).toEqual([["https://exemple.fr/a.md", 0]]);
+  });
+
+  it("ignore les images, mais lit le lien qui les entoure", () => {
+    expect(links("![alt](image.md)")).toEqual([]);
+    expect(links("[![alt](image.png)](page.md)")).toEqual([["page.md", 0]]);
+  });
+
+  it.each([
+    ["code inline", "voir `[a](x.md)` ici"],
+    ["bloc de code", "```\n[a](x.md)\n```\n"],
+    ["bloc indenté", "    [a](x.md)\n"],
+    ["commentaire HTML", "<!-- [a](x.md) -->\n"],
+  ])("ignore un lien dans : %s", (_cas, source) => {
+    expect(links(source)).toEqual([]);
+  });
+
+  it("garde le texte d'un lien comme zone de texte", () => {
+    expect(zoneTexts("[le guide](x.md)")).toEqual(["le guide"]);
+  });
+});
+
+describe("parse : zones de texte", () => {
+  it("ne renvoie aucune zone pour un fichier vide", () => {
+    expect(parse("").zones).toEqual([]);
   });
 
   it("renvoie le texte d'un paragraphe, titres, listes et citations compris", () => {

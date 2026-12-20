@@ -1,4 +1,4 @@
-import { textZones } from "./parse.js";
+import { parse } from "./parse.js";
 import { RULES } from "./rules/index.js";
 import { normalize } from "./source.js";
 import type { Finding, LintInput } from "./types.js";
@@ -27,10 +27,12 @@ export function lint(input: LintInput): Finding[] {
   const maxLines = input.maxLines ?? DEFAULT_MAX_LINES;
   for (const file of input.files) {
     const source = normalize(file.content);
+    const { zones, links } = parse(source);
     const ctx = {
       path: file.path,
       source,
-      zones: textZones(source),
+      zones,
+      links,
       exists: input.exists,
       maxLines,
     };

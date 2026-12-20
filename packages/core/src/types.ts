@@ -2,7 +2,7 @@
  * Types du contrat de `claudoscope-core`, réexportés par `index.ts`.
  * Ils vivent à part pour que les règles les importent sans cycle avec `lint()`.
  */
-import type { TextZone } from "./parse.js";
+import type { Link, TextZone } from "./parse.js";
 
 /** Gravité d'un constat ; ce sont les valeurs que compare `--fail-on`. */
 export type Severity = "error" | "warn";
@@ -41,6 +41,8 @@ export interface RuleContext {
   readonly source: string;
   /** Zones de texte hors code et hors HTML, en décalages dans `source`. */
   readonly zones: readonly TextZone[];
+  /** Liens Markdown hors code et hors HTML, en décalages dans `source`. */
+  readonly links: readonly Link[];
   readonly exists: (path: string) => boolean;
   /** Nombre maximal de lignes autorisé (valeur par défaut déjà appliquée). */
   readonly maxLines: number;
