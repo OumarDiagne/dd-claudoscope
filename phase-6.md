@@ -45,7 +45,7 @@ Un commit par étape faisable ici, `pnpm verify` vert à chaque fois, commits su
 | Étape | Contenu | Qui | État |
 |---|---|---|---|
 | I1 | Numéro de version aux trois endroits, tarballs régénérés et contenu vérifié | Claude | fait |
-| I2 | Garde-fou réseau (test d'architecture) et démonstration `--offline` des deux tarballs | Claude | à faire |
+| I2 | Garde-fou réseau (test d'architecture) et démonstration `--offline` des deux tarballs | Claude | fait |
 | I3 | Section « Installation » du README, documentation et mise à jour du suivi | Claude | à faire |
 | I4 | Envoi du dépôt, vérification de la CI, publication de `core` puis du CLI, accès, essai avec token | Toi (Claude guide) | à faire |
 
@@ -58,6 +58,15 @@ I1 est terminée : la version `0.1.0` est en place dans `packages/core/package.j
 - Vérifier que `--version` affiche la nouvelle version.
 
 **Jalon** : `pnpm verify` vert, tarballs au bon numéro, contenu propre (aucun fichier de test, de source ou de configuration dedans).
+
+I2 est terminée.
+
+- **Garde-fou** : `test/architecture.test.ts` interdit dans les sources de `core` et du CLI les modules `http`, `https`, `http2`, `net`, `tls`, `dns`, `dgram`, `child_process`, `cluster`, `worker_threads`, `vm` et `inspector` (avec ou sans `node:`, sous-chemins compris), ainsi que `fetch(`, `eval(`, `new Function`, `new WebSocket`, `new XMLHttpRequest`, `new EventSource` et `new Worker`. Il vérifie aussi que les dépendances de production sont exactement celles attendues (`core` : mdast ; CLI : `core`). Le détecteur est éprouvé sur 8 sources fautives et 3 sources saines. `pnpm verify` : 385 tests (+31), couverture inchangée.
+- **Démonstration hors ligne** : dossier vierge hors du dépôt (`package.json` créé d'abord, `npm prefix` vérifié), puis `npm install --offline --no-audit --no-fund` des deux tarballs `0.1.0` ensemble : 37 paquets installés en moins d'une seconde, depuis le cache npm. Avec `--offline`, npm échoue au lieu d'aller sur le réseau : l'installation n'a donc pas pu en utiliser.
+- **Reproduction des snapshots** : un script de comparaison (hors du dépôt) écrit les fixtures fautive et saine, lance le binaire installé et compare à `e2e.test.ts.snap`. Les cinq cas sont identiques : fautive en texte et en JSON (code 1, sortie égale au snapshot), saine en texte et en JSON (code 0, `0 erreur(s), 0 avertissement(s)` et `[]`), option inconnue (code 2). `npx --no-install claudoscope --version` affiche `0.1.0`, et `npx` sur la fixture fautive rend `3 erreur(s), 0 avertissement(s)`.
+- **Limite** : la machine avait accès au réseau, c'est `--offline` qui l'a écarté. Le cache npm contenait déjà mdast et ses dépendances ; sur un poste sans ce cache, la première installation doit se faire en ligne.
+
+Le gate 6, première moitié, est passé. La prochaine étape est I3.
 
 ## I2. Garde-fou réseau et démonstration hors-ligne
 
