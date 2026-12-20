@@ -7,7 +7,7 @@ Ce fichier guide le travail dans ce dépôt. Il reprend les chapitres du [design
 
 Claude Code charge automatiquement les `CLAUDE.md` d'un dépôt dans le contexte du modèle. Claudoscope y détecte les imports et les liens morts, les fichiers trop longs et les secrets commités, sans réseau ni LLM.
 
-**État du projet** : la phase 0 (socle) et la première tranche verticale (`dead-import` de bout en bout, détail dans [tranche-verticale.md](tranche-verticale.md)) sont terminées. `lint()` applique la règle `dead-import`, et le CLI lit le dépôt, rend le texte ou le JSON et fixe le code de retour. La prochaine étape est la phase 2 des gates du design doc (§6) : `max-lines`, `dead-link` et `--fail-on`.
+**État du projet** : le socle (phase 0), la première tranche verticale (`dead-import` de bout en bout, détail dans [tranche-verticale.md](tranche-verticale.md)) et la phase 2 des gates (`max-lines`, `dead-link` et `--fail-on`, détail dans [phase-2.md](phase-2.md)) sont terminés. `lint()` applique les règles `dead-import`, `max-lines` et `dead-link`, et le CLI lit le dépôt, rend le texte ou le JSON et fixe le code de retour. La prochaine étape est la phase 3 des gates du design doc (§6) : la règle `secret`.
 
 ## 2. Objectifs / Non-objectifs
 
@@ -19,7 +19,7 @@ Ne rien ajouter en v1 qui figure dans les non-objectifs du design doc, même si 
 
 ### Surface produit
 
-`claudoscope [chemin]` analyse le dépôt indiqué, ou le dossier courant par défaut. Les options prévues sont `--max-lines <n>`, `--format text|json`, `--fail-on error|warn`, `--help` et `--version` ; seules `--format`, `--help` et `--version` existent pour l'instant. Les codes de retour sont fixés par l'invariant 8 (voir chapitre 4).
+`claudoscope [chemin]` analyse le dépôt indiqué, ou le dossier courant par défaut. Les options sont `--max-lines <n>` (200 par défaut), `--format text|json`, `--fail-on error|warn`, `--help` et `--version`. Les codes de retour sont fixés par l'invariant 8 (voir chapitre 4) : `--fail-on error` (défaut) ne fait échouer que sur une erreur, `--fail-on warn` fait aussi échouer sur un avertissement.
 
 ### Prérequis et stack
 
@@ -31,7 +31,7 @@ Ne rien ajouter en v1 qui figure dans les non-objectifs du design doc, même si 
 
 Le dépôt est un monorepo pnpm à deux paquets, complété par un dossier de tests transverses :
 
-- `packages/core` contient uniquement des fonctions pures. Il reçoit `{ files, exists }` et renvoie une liste `Finding[]` triée.
+- `packages/core` contient uniquement des fonctions pures. Il reçoit `{ files, exists, maxLines? }` et renvoie une liste `Finding[]` triée.
 - `packages/cli` gère les arguments (`parseArgs` de `node:util`), la lecture du disque, le rendu texte et JSON, et le code de retour.
 - `test/` contient les tests d'architecture, qui vérifient les invariants du chapitre 4.
 
@@ -51,7 +51,7 @@ Le dépôt est un monorepo pnpm à deux paquets, complété par un dossier de te
 - `pnpm test` lance les tests seuls, et `pnpm build` compile avec `tsc -b`.
 - Pour un seul fichier de test : `pnpm vitest run packages/cli/test/cli.test.ts` ; pour un seul test, par son nom : `pnpm vitest run -t "option inconnue"`.
 - `pnpm lint` vérifie sans rien modifier ; `pnpm format` applique les corrections de Biome.
-- `pnpm claudoscope [options]` recompile puis lance le CLI.
+- `pnpm claudoscope [options]` recompile puis lance le CLI. En développement, le lancer sans option ; avant un commit ou en CI, lancer `pnpm claudoscope --fail-on warn` et viser le code 0 (le dépôt s'applique à lui-même ses propres règles).
 - `pnpm -r pack` produit les deux tarballs (`core` et CLI) ; le script `prepack` recompile d'abord avec `tsc -b --force`.
 
 ## 4. Invariants d'architecture

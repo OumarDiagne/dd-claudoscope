@@ -146,6 +146,88 @@ describe("codes de retour 2", () => {
   });
 });
 
+/**
+ * Dépôt avec les trois règles : une erreur (import mort), un lien mort avec ancre et un
+ * fichier trop long pour `--max-lines 5` (avertissements), plus un lien mort en sous-dossier.
+ */
+function writeMixte(): void {
+  write({
+    "CLAUDE.md": [
+      "# Projet",
+      "",
+      "Voir @docs/absent.md et [le guide](docs/guide.md#install).",
+      "",
+      "- [lien sain](docs/a.md)",
+      "- ligne",
+      "- ligne",
+      "",
+    ].join("\n"),
+    "docs/a.md": "",
+    "sub/CLAUDE.md": "[retour](../absent.md)\n",
+  });
+}
+
+/** Dépôt sans erreur, avec deux avertissements : un lien mort `x.md#ancre` et un autre. */
+function writeAvertissements(): void {
+  write({
+    "CLAUDE.md": "Voir [le guide](docs/guide.md#install).\n",
+    "sub/CLAUDE.md": "[retour](../absent.md)\n",
+  });
+}
+
+describe("règles combinées : fixture mixte", () => {
+  it("rend le texte attendu, erreur et avertissements triés, et renvoie 1", () => {
+    writeMixte();
+    const io = capture();
+    expect(run([root, "--max-lines", "5"], io)).toBe(EXIT_FINDINGS);
+    expect(io.err).toBe("");
+    expect(io.out).toMatchSnapshot();
+  });
+
+  it("rend le JSON attendu avec les deux gravités", () => {
+    writeMixte();
+    const io = capture();
+    expect(run([root, "--max-lines", "5", "--format", "json"], io)).toBe(EXIT_FINDINGS);
+    expect(io.err).toBe("");
+    expect(io.out).toMatchSnapshot();
+  });
+
+  it("sans --max-lines, le fichier court ne déclenche pas max-lines", () => {
+    writeMixte();
+    const io = capture();
+    run([root], io);
+    expect(io.out).not.toContain("max-lines");
+  });
+});
+
+describe("avertissements seuls : gate 2", () => {
+  it("un lien `x.md#ancre` mort est signalé, sans faire échouer par défaut", () => {
+    writeAvertissements();
+    const io = capture();
+    expect(run([root], io)).toBe(EXIT_OK);
+    expect(io.out).toContain("CLAUDE.md:1:6  warn  dead-link");
+    expect(io.out).toContain("« docs/guide.md#install »");
+    expect(io.out).toMatchSnapshot();
+  });
+
+  it("--fail-on warn fait échouer avec le même affichage", () => {
+    writeAvertissements();
+    const defaut = capture();
+    const strict = capture();
+    run([root], defaut);
+    expect(run([root, "--fail-on", "warn"], strict)).toBe(EXIT_FINDINGS);
+    expect(strict.out).toBe(defaut.out);
+  });
+
+  it("le JSON des avertissements suit la même règle de code de retour", () => {
+    writeAvertissements();
+    const io = capture();
+    expect(run([root, "--format", "json"], io)).toBe(EXIT_OK);
+    expect(io.out).toMatchSnapshot();
+    expect(run([root, "--format", "json", "--fail-on", "warn"], capture())).toBe(EXIT_FINDINGS);
+  });
+});
+
 describe("aide", () => {
   it("documente --format et les codes de retour", () => {
     const io = capture();

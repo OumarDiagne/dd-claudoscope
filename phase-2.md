@@ -38,7 +38,9 @@ Un commit par étape, `pnpm verify` vert à chaque fois, commits sur `main`. `--
 | F1 | `max-lines` dans `core` | fait |
 | F2 | `--max-lines` et `--fail-on` dans le CLI | fait |
 | F3 | `dead-link` dans `core` | fait |
-| F4 | Bout en bout et documentation | à faire |
+| F4 | Bout en bout et documentation | fait |
+
+La phase 2 est terminée : le gate 2 passe, avec le texte et le JSON figés par snapshot. La prochaine étape est la phase 3 (`secret`).
 
 ## F1. `max-lines` dans `core`
 

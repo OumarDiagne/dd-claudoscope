@@ -1,5 +1,35 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`avertissements seuls : gate 2 > le JSON des avertissements suit la même règle de code de retour 1`] = `
+"[
+  {
+    "ruleId": "dead-link",
+    "severity": "warn",
+    "path": "CLAUDE.md",
+    "line": 1,
+    "column": 6,
+    "message": "Lien mort : « docs/guide.md#install » ne mène à aucun fichier (docs/guide.md)."
+  },
+  {
+    "ruleId": "dead-link",
+    "severity": "warn",
+    "path": "sub/CLAUDE.md",
+    "line": 1,
+    "column": 1,
+    "message": "Lien mort : « ../absent.md » ne mène à aucun fichier (absent.md)."
+  }
+]
+"
+`;
+
+exports[`avertissements seuls : gate 2 > un lien \`x.md#ancre\` mort est signalé, sans faire échouer par défaut 1`] = `
+"CLAUDE.md:1:6  warn  dead-link  Lien mort : « docs/guide.md#install » ne mène à aucun fichier (docs/guide.md).
+sub/CLAUDE.md:1:1  warn  dead-link  Lien mort : « ../absent.md » ne mène à aucun fichier (absent.md).
+
+0 erreur(s), 2 avertissement(s)
+"
+`;
+
 exports[`dead-import : fixture fautive > rend le JSON attendu et renvoie 1 1`] = `
 "[
   {
@@ -36,5 +66,53 @@ CLAUDE.md:3:6  error  dead-import  Import mort : « @docs/absent.md » ne mène 
 sub/CLAUDE.md:1:1  error  dead-import  Import mort : « @../absent.md » ne mène à aucun fichier (absent.md).
 
 3 erreur(s), 0 avertissement(s)
+"
+`;
+
+exports[`règles combinées : fixture mixte > rend le JSON attendu avec les deux gravités 1`] = `
+"[
+  {
+    "ruleId": "dead-import",
+    "severity": "error",
+    "path": "CLAUDE.md",
+    "line": 3,
+    "column": 6,
+    "message": "Import mort : « @docs/absent.md » ne mène à aucun fichier (docs/absent.md)."
+  },
+  {
+    "ruleId": "dead-link",
+    "severity": "warn",
+    "path": "CLAUDE.md",
+    "line": 3,
+    "column": 25,
+    "message": "Lien mort : « docs/guide.md#install » ne mène à aucun fichier (docs/guide.md)."
+  },
+  {
+    "ruleId": "max-lines",
+    "severity": "warn",
+    "path": "CLAUDE.md",
+    "line": 6,
+    "column": 1,
+    "message": "Fichier trop long : 7 lignes (maximum 5)."
+  },
+  {
+    "ruleId": "dead-link",
+    "severity": "warn",
+    "path": "sub/CLAUDE.md",
+    "line": 1,
+    "column": 1,
+    "message": "Lien mort : « ../absent.md » ne mène à aucun fichier (absent.md)."
+  }
+]
+"
+`;
+
+exports[`règles combinées : fixture mixte > rend le texte attendu, erreur et avertissements triés, et renvoie 1 1`] = `
+"CLAUDE.md:3:6  error  dead-import  Import mort : « @docs/absent.md » ne mène à aucun fichier (docs/absent.md).
+CLAUDE.md:3:25  warn  dead-link  Lien mort : « docs/guide.md#install » ne mène à aucun fichier (docs/guide.md).
+CLAUDE.md:6:1  warn  max-lines  Fichier trop long : 7 lignes (maximum 5).
+sub/CLAUDE.md:1:1  warn  dead-link  Lien mort : « ../absent.md » ne mène à aucun fichier (absent.md).
+
+1 erreur(s), 3 avertissement(s)
 "
 `;
