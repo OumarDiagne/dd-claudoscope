@@ -25,10 +25,8 @@
       "Bash(pnpm --version)",
       "Bash(node --version)",
       "Bash(node -v)",
-      "Bash(node -e *)",
       "Bash(node packages/cli/dist/bin.js *)",
       "Bash(npm pack *)",
-
       "PowerShell(pnpm verify)",
       "PowerShell(pnpm lint)",
       "PowerShell(pnpm format)",
@@ -52,10 +50,8 @@
       "PowerShell(pnpm --version)",
       "PowerShell(node --version)",
       "PowerShell(node -v)",
-      "PowerShell(node -e *)",
       "PowerShell(node packages/cli/dist/bin.js *)",
       "PowerShell(npm pack *)",
-
       "Bash(git status)",
       "Bash(git status *)",
       "Bash(git diff)",
@@ -102,7 +98,6 @@
       "PowerShell(git merge --ff-only *)",
       "PowerShell(git checkout main)",
       "PowerShell(git switch main)",
-
       "Bash(gh pr view *)",
       "Bash(gh pr list *)",
       "Bash(gh pr status)",
@@ -121,14 +116,12 @@
       "PowerShell(gh run view *)",
       "PowerShell(gh issue view *)",
       "PowerShell(gh issue list *)",
-
       "Bash(ls)",
       "Bash(ls *)",
       "Bash(cat *)",
       "Bash(head *)",
       "Bash(tail *)",
       "Bash(grep *)",
-      "Bash(find *)",
       "Bash(diff *)",
       "Bash(wc *)",
       "Bash(pwd)",
@@ -140,7 +133,6 @@
       "PowerShell(Test-Path *)",
       "PowerShell(Select-String *)",
       "PowerShell(Measure-Object *)",
-
       "Edit(/packages/**)",
       "Edit(/test/**)",
       "Edit(/*.md)",
@@ -168,7 +160,6 @@
       "Edit(/pnpm-lock.yaml)",
       "Edit(/pnpm-workspace.yaml)",
       "Edit(/.node-version)",
-
       "Bash(pnpm install *)",
       "Bash(pnpm add *)",
       "Bash(pnpm remove *)",
@@ -180,7 +171,6 @@
       "PowerShell(pnpm remove *)",
       "PowerShell(pnpm update *)",
       "PowerShell(pnpm dlx *)",
-
       "Bash(git push)",
       "Bash(git push *)",
       "Bash(git merge *)",
@@ -223,7 +213,6 @@
       "PowerShell(npm publish *)",
       "PowerShell(npm login *)",
       "PowerShell(npm token *)",
-
       "Bash(git push --force *)",
       "Bash(git push -f *)",
       "Bash(git push --force-with-lease *)",
@@ -245,7 +234,6 @@
       "PowerShell(git checkout -- *)",
       "PowerShell(git restore .)",
       "PowerShell(git commit --no-verify *)",
-
       "Bash(curl *)",
       "Bash(wget *)",
       "Bash(ssh *)",
@@ -256,7 +244,6 @@
       "PowerShell(iwr *)",
       "PowerShell(Invoke-RestMethod *)",
       "PowerShell(irm *)",
-
       "Bash(rm -rf *)",
       "Bash(rm -fr *)",
       "Bash(rmdir /s *)",
@@ -265,7 +252,6 @@
       "PowerShell(rd /s *)",
       "PowerShell(rmdir /s *)",
       "PowerShell(del /s *)",
-
       "Read(**/.env)",
       "Read(**/.env.*)",
       "Read(~/.npmrc)",
