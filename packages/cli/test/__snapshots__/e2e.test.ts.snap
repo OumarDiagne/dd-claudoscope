@@ -1,0 +1,40 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`dead-import : fixture fautive > rend le JSON attendu et renvoie 1 1`] = `
+"[
+  {
+    "ruleId": "dead-import",
+    "severity": "error",
+    "path": ".claude/CLAUDE.md",
+    "line": 1,
+    "column": 1,
+    "message": "Import mort : « @../Docs/a.md » ne mène à aucun fichier (Docs/a.md)."
+  },
+  {
+    "ruleId": "dead-import",
+    "severity": "error",
+    "path": "CLAUDE.md",
+    "line": 3,
+    "column": 6,
+    "message": "Import mort : « @docs/absent.md » ne mène à aucun fichier (docs/absent.md)."
+  },
+  {
+    "ruleId": "dead-import",
+    "severity": "error",
+    "path": "sub/CLAUDE.md",
+    "line": 1,
+    "column": 1,
+    "message": "Import mort : « @../absent.md » ne mène à aucun fichier (absent.md)."
+  }
+]
+"
+`;
+
+exports[`dead-import : fixture fautive > rend le texte attendu et renvoie 1 1`] = `
+".claude/CLAUDE.md:1:1  error  dead-import  Import mort : « @../Docs/a.md » ne mène à aucun fichier (Docs/a.md).
+CLAUDE.md:3:6  error  dead-import  Import mort : « @docs/absent.md » ne mène à aucun fichier (docs/absent.md).
+sub/CLAUDE.md:1:1  error  dead-import  Import mort : « @../absent.md » ne mène à aucun fichier (absent.md).
+
+3 erreur(s), 0 avertissement(s)
+"
+`;

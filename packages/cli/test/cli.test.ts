@@ -1,21 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { EXIT_OK, EXIT_USAGE, type Io, run } from "../src/main.js";
+import { EXIT_OK, EXIT_USAGE, run } from "../src/main.js";
 import { VERSION } from "../src/version.js";
-
-function capture(): Io & { out: string; err: string } {
-  const io = {
-    out: "",
-    err: "",
-    stdout(text: string) {
-      io.out += text;
-    },
-    stderr(text: string) {
-      io.err += text;
-    },
-  };
-  return io;
-}
+import { capture } from "./helpers.js";
 
 describe("cli : santé", () => {
   it("--version affiche la version et renvoie 0", () => {
