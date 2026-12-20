@@ -7,7 +7,7 @@ Ce fichier guide le travail dans ce dépôt. Il reprend les chapitres du [design
 
 Claude Code charge automatiquement les `CLAUDE.md` d'un dépôt dans le contexte du modèle. Claudoscope y détecte les imports et les liens morts, les fichiers trop longs et les secrets commités, sans réseau ni LLM.
 
-**État du projet** : le socle (phase 0), la première tranche verticale (`dead-import` de bout en bout, détail dans [tranche-verticale.md](tranche-verticale.md)) et la phase 2 des gates (`max-lines`, `dead-link` et `--fail-on`, détail dans [phase-2.md](phase-2.md)) sont terminés. `lint()` applique les règles `dead-import`, `max-lines` et `dead-link`, et le CLI lit le dépôt, rend le texte ou le JSON et fixe le code de retour. La prochaine étape est la phase 3 des gates du design doc (§6) : la règle `secret`.
+**État du projet** : le socle (phase 0), la première tranche verticale (`dead-import` de bout en bout, détail dans [tranche-verticale.md](tranche-verticale.md)), la phase 2 des gates (`max-lines`, `dead-link` et `--fail-on`, détail dans [phase-2.md](phase-2.md)) et la phase 3 (`secret`, détail dans [phase-3.md](phase-3.md)) sont terminés. `lint()` applique les quatre règles de la v1, et le CLI lit le dépôt, rend le texte ou le JSON et fixe le code de retour. La prochaine étape est la phase 4 des gates du design doc (§6) : le déterminisme et la couverture.
 
 ## 2. Objectifs / Non-objectifs
 

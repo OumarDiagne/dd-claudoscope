@@ -26,6 +26,7 @@ Ce fichier explique en quelques mots les termes techniques que l'on rencontre da
 | **npx** | Commande de npm qui lance directement un outil sans l'installer au préalable, par exemple `npx claudoscope` dans le dossier de votre projet. |
 | **pnpm** | Gestionnaire de paquets alternatif à npm, utilisé dans ce projet pour installer les dépendances et lancer les commandes comme `pnpm verify`. |
 | **Règles** | Contrôles individuels de Claudoscope : `dead-import`, `max-lines`, `dead-link` et `secret`. Chacune a un nom stable et une gravité. |
+| **Secret** | Clé, jeton ou mot de passe qui donne accès à un service (AWS, GitHub, Slack…). Claudoscope en reconnaît plusieurs familles par leur préfixe et n'affiche jamais que ce préfixe suivi de `****`, jamais la valeur. |
 | **Snapshot** | Instantané d'une sortie attendue, enregistré dans un fichier. Le test échoue si la sortie change, pour que toute modification de format soit volontaire. |
 | **Tranche verticale** | Manière de construire un logiciel en réalisant une petite fonctionnalité de bout en bout (lecture, analyse, affichage) plutôt que couche par couche. La première tranche de Claudoscope est la règle `dead-import`, décrite dans [tranche-verticale.md](tranche-verticale.md). |
 | **Vitest** | Outil qui exécute les tests automatiques du projet, mesure la part du code qu'ils couvrent et compare les sorties à des **snapshots**. |
