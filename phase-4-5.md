@@ -51,8 +51,10 @@ Un commit par étape, `pnpm verify` vert à chaque fois, commits sur `main`. Fix
 
 | Étape | Contenu | État |
 |---|---|---|
-| H1 | Déterminisme au niveau du CLI : CRLF sur disque, ordre de création, `@Docs/a.md`, processus réel | à faire |
+| H1 | Déterminisme au niveau du CLI : CRLF sur disque, ordre de création, `@Docs/a.md`, processus réel | fait |
 | H2 | Lecture seule, dogfooding en CI, README, mise à jour du suivi | à faire |
+
+H1 est terminée : `packages/cli/test/determinism.test.ts` ajoute 10 tests (349 au total) et le gate 4 passe. Aucun snapshot n'a changé, et la couverture de `core` reste à 100 % des lignes. Le test du binaire lance `tsc -b` avant de commencer (rapide quand `dist` est à jour), ce qui le rend autonome, y compris avec `pnpm test` seul sur un dépôt fraîchement cloné.
 
 ## H1. Déterminisme (gate 4)
 
