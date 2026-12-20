@@ -30,6 +30,8 @@ export interface LintInput {
   readonly files: readonly SourceFile[];
   /** Vrai si le chemin (relatif à la racine, avec des `/`) existe, casse comprise. */
   readonly exists: (path: string) => boolean;
+  /** Seuil de `max-lines` ; `DEFAULT_MAX_LINES` quand il est absent. */
+  readonly maxLines?: number | undefined;
 }
 
 /** Ce qu'une règle reçoit pour un fichier. */
@@ -40,6 +42,8 @@ export interface RuleContext {
   /** Zones de texte hors code et hors HTML, en décalages dans `source`. */
   readonly zones: readonly TextZone[];
   readonly exists: (path: string) => boolean;
+  /** Nombre maximal de lignes autorisé (valeur par défaut déjà appliquée). */
+  readonly maxLines: number;
 }
 
 /** Une règle : identifiant stable, gravité, documentation d'une ligne et `check` pur. */

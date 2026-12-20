@@ -3,6 +3,9 @@ import { RULES } from "./rules/index.js";
 import { normalize } from "./source.js";
 import type { Finding, LintInput } from "./types.js";
 
+/** Seuil de `max-lines` quand l'appelant n'en donne pas. */
+export const DEFAULT_MAX_LINES = 200;
+
 /** Comparaison par unités de code : jamais `localeCompare`, qui dépend de la locale et d'ICU. */
 function compareStrings(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -21,9 +24,16 @@ function compareFindings(a: Finding, b: Finding): number {
 /** Analyse les fichiers fournis et renvoie les constats triés. */
 export function lint(input: LintInput): Finding[] {
   const findings: Finding[] = [];
+  const maxLines = input.maxLines ?? DEFAULT_MAX_LINES;
   for (const file of input.files) {
     const source = normalize(file.content);
-    const ctx = { path: file.path, source, zones: textZones(source), exists: input.exists };
+    const ctx = {
+      path: file.path,
+      source,
+      zones: textZones(source),
+      exists: input.exists,
+      maxLines,
+    };
     for (const rule of RULES) {
       findings.push(...rule.check(ctx));
     }

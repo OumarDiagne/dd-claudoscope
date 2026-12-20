@@ -5,7 +5,7 @@
  * entrée-sortie. Le CLI lit le disque et lui passe les fichiers et `exists`.
  */
 
-export { lint } from "./lint.js";
+export { DEFAULT_MAX_LINES, lint } from "./lint.js";
 export { isTargetFile } from "./target.js";
 export type {
   Finding,
