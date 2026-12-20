@@ -1,0 +1,32 @@
+import { textZones } from "./parse.js";
+import { RULES } from "./rules/index.js";
+import { normalize } from "./source.js";
+import type { Finding, LintInput } from "./types.js";
+
+/** Comparaison par unités de code : jamais `localeCompare`, qui dépend de la locale et d'ICU. */
+function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Ordre du contrat : chemin, ligne, colonne, puis règle. */
+function compareFindings(a: Finding, b: Finding): number {
+  return (
+    compareStrings(a.path, b.path) ||
+    a.line - b.line ||
+    a.column - b.column ||
+    compareStrings(a.ruleId, b.ruleId)
+  );
+}
+
+/** Analyse les fichiers fournis et renvoie les constats triés. */
+export function lint(input: LintInput): Finding[] {
+  const findings: Finding[] = [];
+  for (const file of input.files) {
+    const source = normalize(file.content);
+    const ctx = { path: file.path, source, zones: textZones(source), exists: input.exists };
+    for (const rule of RULES) {
+      findings.push(...rule.check(ctx));
+    }
+  }
+  return findings.sort(compareFindings);
+}
