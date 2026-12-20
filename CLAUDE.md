@@ -7,7 +7,7 @@ Ce fichier guide le travail dans ce dépôt. Il reprend les chapitres du [design
 
 Claude Code charge automatiquement les `CLAUDE.md` d'un dépôt dans le contexte du modèle. Claudoscope y détecte les imports et les liens morts, les fichiers trop longs et les secrets commités, sans réseau ni LLM.
 
-**État du projet** : la phase 0 (socle) est terminée. `lint()` renvoie encore une liste vide, et le CLI ne connaît que `--help` et `--version`. La prochaine étape est la tranche `dead-import` de bout en bout, décrite dans les gates du design doc (§6).
+**État du projet** : la phase 0 (socle) et la première tranche verticale (`dead-import` de bout en bout, détail dans [tranche-verticale.md](tranche-verticale.md)) sont terminées. `lint()` applique la règle `dead-import`, et le CLI lit le dépôt, rend le texte ou le JSON et fixe le code de retour. La prochaine étape est la phase 2 des gates du design doc (§6) : `max-lines`, `dead-link` et `--fail-on`.
 
 ## 2. Objectifs / Non-objectifs
 
@@ -19,7 +19,7 @@ Ne rien ajouter en v1 qui figure dans les non-objectifs du design doc, même si 
 
 ### Surface produit
 
-`claudoscope [chemin]` analyse le dépôt indiqué, ou le dossier courant par défaut. Les options prévues sont `--max-lines <n>`, `--format text|json`, `--fail-on error|warn`, `--help` et `--version` ; seules les deux dernières existent pour l'instant. Les codes de retour sont fixés par l'invariant 8 (voir chapitre 4).
+`claudoscope [chemin]` analyse le dépôt indiqué, ou le dossier courant par défaut. Les options prévues sont `--max-lines <n>`, `--format text|json`, `--fail-on error|warn`, `--help` et `--version` ; seules `--format`, `--help` et `--version` existent pour l'instant. Les codes de retour sont fixés par l'invariant 8 (voir chapitre 4).
 
 ### Prérequis et stack
 

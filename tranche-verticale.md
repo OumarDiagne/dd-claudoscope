@@ -41,8 +41,10 @@ Ils sont détaillés dans [.claude/rules/claudoscope-core.md](.claude/rules/clau
 | A2 | Parsing et normalisation | fait (`788753a`) |
 | A3 | Règle, `lint()`, `isTargetFile` | fait (`dee5f96`) |
 | B | Disque côté CLI | fait (`960c563`) |
-| C | Branchement et sortie | à faire |
-| D | Livrable (tarballs) | à faire |
+| C | Branchement et sortie | fait (`155f5a5`) |
+| D | Livrable (tarballs) | fait et vérifié, sans commit de code |
+
+La tranche est terminée : la prochaine étape est la phase 2 des gates (`max-lines`, `dead-link`, `--fail-on`).
 
 ## Étape A : le cœur pur (`packages/core`)
 
@@ -92,7 +94,7 @@ Module `repo.ts`, qui reste en lecture seule.
 
 ## Étape C : branchement et sortie (`packages/cli`)
 
-À faire. Elle relie `loadRepo` et `lint` dans `run`.
+Faite (`155f5a5`). Elle relie `loadRepo` et `lint` dans `run`.
 
 - **Arguments** : `claudoscope [chemin]` (dossier courant par défaut) et `--format text|json` (`text` par défaut), en plus de `--help` et `--version`.
 - **Rendu texte** : sans couleur, une ligne par constat (`chemin:ligne:colonne  gravité  règle  message`), puis un bilan `N erreur(s), M avertissement(s)`.
@@ -110,6 +112,8 @@ Module `repo.ts`, qui reste en lecture seule.
 
 **Jalon** : sortie identique aux snapshots depuis l'installation locale.
 
+**Résultat (vérifié)** : les tarballs ne contiennent que `dist`, `LICENSE` et `package.json`, et `workspace:*` y est devenu `0.0.0`. Installés dans un dossier vierge, `npx claudoscope` donne le texte du snapshot et le code 1 sur la fixture fautive, `[]` et le code 0 sur la fixture saine, le code 2 pour `--inconnu`. L'installation a toutefois besoin du registre npm pour récupérer `mdast-util-from-markdown` et ses dépendances ; le critère « sans réseau » du gate 6 n'est donc pas démontré (il faudrait un cache npm rempli) et reste pour la phase 6.
+
 ## Hors périmètre de cette tranche
 
 À ne pas ajouter ici, même si cela paraît utile :
@@ -124,4 +128,4 @@ Module `repo.ts`, qui reste en lecture seule.
 - **Mentions `@nom` dans le texte courant** : `@alice` est lu comme un import vers un fichier `alice`, donc signalé. C'est fidèle à la règle du design doc, mais cela peut être bruyant. Le dogfooding (phase 5) dira s'il faut l'ajuster.
 - **Retrait de l'ancre pour les imports** : le design doc ne le précise que pour les liens `.md`. Il est appliqué aux imports pour éviter un faux positif sur `@a.md#x` ; à confirmer contre le comportement réel de Claude Code.
 - **Commentaire HTML qui traverse une ligne vide** : CommonMark ne le lit pas comme un commentaire, alors que Claude Code le retire. Cas rare, non traité.
-- **Documentation** : à la fin de la tranche, mettre à jour l'« État du projet » du `CLAUDE.md`, qui décrit encore le socle seul.
+- **Messages de `parseArgs` en anglais** : pour une option inconnue, le message vient de Node (`Unknown option '--inconnu'…`), alors que les messages du projet sont en français. À traduire, par exemple en phase 2 avec l'arrivée de `--fail-on`.
