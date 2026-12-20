@@ -23,7 +23,7 @@ C'est la seule phase dont une partie **n'est pas faisable par Claude** : la publ
 | Tarballs | `pnpm -r pack` produit `core` et le CLI ; contenu vérifié pendant la tranche D (dist, LICENSE, `package.json`, `workspace:*` remplacé par `0.0.0`) |
 | Installation des tarballs | Réussie dans un dossier vierge, `npx --no-install claudoscope` reproduit les snapshots, codes 1, 0 et 2 compris. **Mais avec accès réseau** (mdast téléchargé) : le critère « sans réseau » n'est pas encore démontré |
 | Métadonnées | `repository` (URL du dépôt et dossier), `publishConfig.registry`, `engines`, licence : en place dans les deux paquets. `.npmrc` du dépôt : scope `@oumardiagne` vers GitHub Packages, `engine-strict=true` |
-| Version | `0.0.0` aux trois endroits |
+| Version | `0.0.0` aux trois endroits au début de la phase ; `0.1.0` depuis I1 |
 | Dépôt distant | `origin` est `https://github.com/OumarDiagne/dd-claudoscope.git`, qui correspond au champ `repository`. La branche distante `origin/main` est restée au commit `06efb8b` (fin de la première tranche) : **les phases 2 à 5 et leurs 15 commits ne sont pas encore envoyés** (constat fait au moment de rédiger ce plan) |
 | CI | Le workflow existe (`verify`, puis dogfooding) mais n'a jamais été consulté |
 
@@ -44,10 +44,12 @@ Un commit par étape faisable ici, `pnpm verify` vert à chaque fois, commits su
 
 | Étape | Contenu | Qui | État |
 |---|---|---|---|
-| I1 | Numéro de version aux trois endroits, tarballs régénérés et contenu vérifié | Claude | à faire |
+| I1 | Numéro de version aux trois endroits, tarballs régénérés et contenu vérifié | Claude | fait |
 | I2 | Garde-fou réseau (test d'architecture) et démonstration `--offline` des deux tarballs | Claude | à faire |
 | I3 | Section « Installation » du README, documentation et mise à jour du suivi | Claude | à faire |
 | I4 | Envoi du dépôt, vérification de la CI, publication de `core` puis du CLI, accès, essai avec token | Toi (Claude guide) | à faire |
+
+I1 est terminée : la version `0.1.0` est en place dans `packages/core/package.json`, `packages/cli/package.json` et `packages/cli/src/version.ts` (les deux tests de concordance passent) ; `pnpm verify` est vert (354 tests). `pnpm -r pack` a produit `oumardiagne-claudoscope-core-0.1.0.tgz` (8 498 octets) et `oumardiagne-claudoscope-0.1.0.tgz` (5 342 octets). Le tarball de `core` ne contient que `LICENSE`, `package.json` et `dist` (fichiers `.js` et `.d.ts`) ; celui du CLI, `LICENSE`, `package.json` et les six fichiers de `dist` (dont `bin.js`). Aucun test, aucune source, aucun fichier de configuration. Dans le `package.json` du CLI, la dépendance sur `core` est devenue `0.1.0` exacte (plus de `workspace:*`) ; `core` n'a pour dépendance que `mdast-util-from-markdown`. Le binaire compilé affiche `0.1.0`. La prochaine étape est I2.
 
 ## I1. Version et tarballs
 

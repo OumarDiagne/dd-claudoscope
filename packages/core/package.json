@@ -1,6 +1,6 @@
 {
   "name": "@oumardiagne/claudoscope-core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Cœur pur de Claudoscope : sélection des fichiers, parsing, règles.",
   "license": "MIT",
   "type": "module",

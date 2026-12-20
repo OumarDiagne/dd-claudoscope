@@ -1,6 +1,6 @@
 {
   "name": "@oumardiagne/claudoscope",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Linter déterministe et hors ligne pour les fichiers CLAUDE.md.",
   "license": "MIT",
   "type": "module",
