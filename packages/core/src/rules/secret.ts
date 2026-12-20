@@ -16,13 +16,14 @@ export const secret: Rule = {
     for (const pattern of SECRET_PATTERNS) {
       for (const match of ctx.source.matchAll(pattern.regex)) {
         const { line, column } = positionAt(ctx.source, match.index);
+        const shown = pattern.display?.(match) ?? `${match[1] ?? ""}****`;
         findings.push({
           ruleId: secret.id,
           severity: secret.severity,
           path: ctx.path,
           line,
           column,
-          message: `Secret détecté : ${pattern.name} (${match[1] ?? ""}****).`,
+          message: `Secret détecté : ${pattern.name} (${shown}).`,
         });
       }
     }

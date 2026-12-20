@@ -50,7 +50,7 @@ Un commit par étape, `pnpm verify` vert à chaque fois, commits sur `main`. Les
 | Étape | Contenu | État |
 |---|---|---|
 | G1 | Moteur de détection, règle `secret`, motifs AWS et GitHub | fait |
-| G2 | Motifs GitLab, npm, Anthropic, Slack et clés privées | à faire |
+| G2 | Motifs GitLab, npm, Anthropic, Slack et clés privées | fait |
 | G3 | Bout en bout, non-fuite et documentation | à faire |
 
 ## G1. Moteur et premiers motifs (`core`)

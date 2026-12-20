@@ -3,7 +3,9 @@
  * longueur pour limiter les faux positifs. Le préfixe générique `sk-` est volontairement exclu.
  *
  * Contrat d'un motif : l'expression est globale, et son premier groupe capture le préfixe
- * (la seule partie du secret que `core` laisse apparaître, suivie de `****`).
+ * (la seule partie du secret que `core` laisse apparaître, suivie de `****`). Un motif peut
+ * fournir `display` pour montrer autre chose : c'est le cas de la clé privée, dont l'en-tête
+ * est un marqueur public et non le secret (le corps de la clé n'est jamais lu ni affiché).
  * Un motif ne se déclenche pas au milieu d'un mot plus long (`(?<!\w)`), et un motif de longueur
  * exacte ne se prolonge pas par un caractère de mot (`(?!\w)`).
  *
@@ -16,6 +18,8 @@ export interface SecretPattern {
   /** Nom lisible, repris dans le message du constat. */
   readonly name: string;
   readonly regex: RegExp;
+  /** Texte montré dans le constat à la place de `<préfixe>****`. */
+  readonly display?: (match: RegExpMatchArray) => string;
 }
 
 export const SECRET_PATTERNS: readonly SecretPattern[] = [
@@ -32,5 +36,24 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     id: "github-fine-grained",
     name: "jeton GitHub à portée fine",
     regex: /(?<!\w)(github_pat_)\w{22,}/g,
+  },
+  // GitLab : jeton d'accès personnel, au moins 20 caractères après le préfixe.
+  { id: "gitlab-token", name: "jeton GitLab", regex: /(?<!\w)(glpat-)[A-Za-z0-9_-]{20,}/g },
+  // npm : jeton d'accès, 36 caractères après le préfixe.
+  { id: "npm-token", name: "jeton npm", regex: /(?<!\w)(npm_)[A-Za-z0-9]{36}(?!\w)/g },
+  // Anthropic : clé d'API, au moins 40 caractères après `sk-ant-` (`sk-` seul n'est pas un motif).
+  {
+    id: "anthropic-key",
+    name: "clé d'API Anthropic",
+    regex: /(?<!\w)(sk-ant-)[A-Za-z0-9_-]{40,}/g,
+  },
+  // Slack : jeton de bot, d'utilisateur, d'application, de renouvellement ou de configuration.
+  { id: "slack-token", name: "jeton Slack", regex: /(?<!\w)(xox[baprs]-)[A-Za-z0-9-]{10,}/g },
+  // Clé privée : l'en-tête suffit à la reconnaître ; le corps n'est pas lu.
+  {
+    id: "private-key",
+    name: "clé privée",
+    regex: /-----BEGIN (?:(?:RSA|EC|DSA|OPENSSH|PGP|ENCRYPTED) )?PRIVATE KEY(?: BLOCK)?-----/g,
+    display: (match) => match[0],
   },
 ];
