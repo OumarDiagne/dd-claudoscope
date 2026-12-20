@@ -1,5 +1,10 @@
 import { parseArgs } from "node:util";
-import { type Finding, lint } from "@oumardiagne/claudoscope-core";
+import {
+  DEFAULT_MAX_LINES,
+  type Finding,
+  lint,
+  type Severity,
+} from "@oumardiagne/claudoscope-core";
 import { renderJson, renderText } from "./render.js";
 import { loadRepo, RepoError } from "./repo.js";
 import { VERSION } from "./version.js";
@@ -20,13 +25,19 @@ const HELP = `Usage : claudoscope [chemin] [options]
 Analyse les fichiers CLAUDE.md du dépôt indiqué (dossier courant par défaut).
 
 Options :
+  --max-lines <n>       Nombre maximal de lignes par fichier (défaut : ${DEFAULT_MAX_LINES})
   --format <text|json>  Format de sortie (défaut : text)
+  --fail-on <error|warn>
+                        Gravité à partir de laquelle le code de retour vaut 1 (défaut : error)
   --help                Affiche cette aide
   --version             Affiche la version
 
-Codes de retour : 0 si aucune erreur, 1 si une erreur est trouvée,
-2 pour une erreur d'usage ou une erreur interne.
+Codes de retour : 0 si aucun constat n'atteint le seuil de --fail-on,
+1 si au moins un constat l'atteint, 2 pour une erreur d'usage ou une erreur interne.
 `;
+
+/** Rang de chaque gravité : un constat atteint le seuil s'il vaut au moins son rang. */
+const SEVERITY_RANK: Record<Severity, number> = { warn: 0, error: 1 };
 
 /**
  * Point d'entrée testable : analyse les arguments et renvoie le code de retour.
@@ -47,11 +58,46 @@ export function run(argv: readonly string[], io: Io): number {
   }
 }
 
+/**
+ * Traduit une erreur de `parseArgs` (en anglais) en message français, à partir de son code
+ * et du nom d'option que Node y cite.
+ */
+function describeArgsError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  const code = (error as { code?: unknown } | null)?.code;
+  const option = /'(--?[\w-]+)/.exec(message)?.[1] ?? "?";
+  if (code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") {
+    return `option inconnue : ${option}`;
+  }
+  if (code === "ERR_PARSE_ARGS_INVALID_OPTION_VALUE") {
+    return message.includes("argument missing")
+      ? `l'option ${option} attend une valeur`
+      : `l'option ${option} n'accepte pas de valeur`;
+  }
+  return `arguments invalides : ${message}`;
+}
+
+/** Entier strictement positif écrit en chiffres, ou `undefined`. */
+function parseMaxLines(raw: string): number | undefined {
+  if (!/^[1-9]\d*$/.test(raw)) {
+    return undefined;
+  }
+  const value = Number(raw);
+  return Number.isSafeInteger(value) ? value : undefined;
+}
+
+/** Vrai si au moins un constat atteint le seuil `--fail-on` (invariant 8). */
+function reachesThreshold(findings: readonly Finding[], failOn: Severity): boolean {
+  return findings.some((finding) => SEVERITY_RANK[finding.severity] >= SEVERITY_RANK[failOn]);
+}
+
 function execute(argv: readonly string[], io: Io): number {
   let values: {
     help?: boolean | undefined;
     version?: boolean | undefined;
     format?: string | undefined;
+    "max-lines"?: string | undefined;
+    "fail-on"?: string | undefined;
   };
   let positionals: string[];
   try {
@@ -63,11 +109,12 @@ function execute(argv: readonly string[], io: Io): number {
         help: { type: "boolean" },
         version: { type: "boolean" },
         format: { type: "string" },
+        "max-lines": { type: "string" },
+        "fail-on": { type: "string" },
       },
     }));
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    io.stderr(`claudoscope : ${message}\n`);
+    io.stderr(`claudoscope : ${describeArgsError(error)}\n`);
     return EXIT_USAGE;
   }
 
@@ -85,6 +132,24 @@ function execute(argv: readonly string[], io: Io): number {
     io.stderr(`claudoscope : format inconnu « ${format} » (attendu : text ou json)\n`);
     return EXIT_USAGE;
   }
+
+  const failOn = values["fail-on"] ?? "error";
+  if (failOn !== "error" && failOn !== "warn") {
+    io.stderr(`claudoscope : --fail-on inconnu « ${failOn} » (attendu : error ou warn)\n`);
+    return EXIT_USAGE;
+  }
+
+  let maxLines: number | undefined;
+  if (values["max-lines"] !== undefined) {
+    maxLines = parseMaxLines(values["max-lines"]);
+    if (maxLines === undefined) {
+      io.stderr(
+        `claudoscope : --max-lines attend un entier strictement positif (reçu : « ${values["max-lines"]} »)\n`,
+      );
+      return EXIT_USAGE;
+    }
+  }
+
   if (positionals.length > 1) {
     io.stderr("claudoscope : un seul chemin est accepté\n");
     return EXIT_USAGE;
@@ -92,7 +157,7 @@ function execute(argv: readonly string[], io: Io): number {
 
   let findings: Finding[];
   try {
-    findings = lint(loadRepo(positionals[0] ?? "."));
+    findings = lint({ ...loadRepo(positionals[0] ?? "."), maxLines });
   } catch (error) {
     if (error instanceof RepoError) {
       io.stderr(`claudoscope : ${error.message}\n`);
@@ -102,5 +167,5 @@ function execute(argv: readonly string[], io: Io): number {
   }
 
   io.stdout(format === "json" ? renderJson(findings) : renderText(findings));
-  return findings.some((finding) => finding.severity === "error") ? EXIT_FINDINGS : EXIT_OK;
+  return reachesThreshold(findings, failOn) ? EXIT_FINDINGS : EXIT_OK;
 }

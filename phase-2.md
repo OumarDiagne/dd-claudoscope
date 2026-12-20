@@ -36,7 +36,7 @@ Un commit par étape, `pnpm verify` vert à chaque fois, commits sur `main`. `--
 | Étape | Contenu | État |
 |---|---|---|
 | F1 | `max-lines` dans `core` | fait |
-| F2 | `--max-lines` et `--fail-on` dans le CLI | à faire |
+| F2 | `--max-lines` et `--fail-on` dans le CLI | fait |
 | F3 | `dead-link` dans `core` | à faire |
 | F4 | Bout en bout et documentation | à faire |
 
