@@ -27,5 +27,8 @@
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
+  },
+  "dependencies": {
+    "mdast-util-from-markdown": "^2.1.0"
   }
 }
