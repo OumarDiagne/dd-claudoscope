@@ -46,7 +46,7 @@ Un commit par étape faisable ici, `pnpm verify` vert à chaque fois, commits su
 |---|---|---|---|
 | I1 | Numéro de version aux trois endroits, tarballs régénérés et contenu vérifié | Claude | fait |
 | I2 | Garde-fou réseau (test d'architecture) et démonstration `--offline` des deux tarballs | Claude | fait |
-| I3 | Section « Installation » du README, documentation et mise à jour du suivi | Claude | à faire |
+| I3 | Section « Installation » du README, documentation et mise à jour du suivi | Claude | fait |
 | I4 | Envoi du dépôt, vérification de la CI, publication de `core` puis du CLI, accès, essai avec token | Toi (Claude guide) | à faire |
 
 I1 est terminée : la version `0.1.0` est en place dans `packages/core/package.json`, `packages/cli/package.json` et `packages/cli/src/version.ts` (les deux tests de concordance passent) ; `pnpm verify` est vert (354 tests). `pnpm -r pack` a produit `oumardiagne-claudoscope-core-0.1.0.tgz` (8 498 octets) et `oumardiagne-claudoscope-0.1.0.tgz` (5 342 octets). Le tarball de `core` ne contient que `LICENSE`, `package.json` et `dist` (fichiers `.js` et `.d.ts`) ; celui du CLI, `LICENSE`, `package.json` et les six fichiers de `dist` (dont `bin.js`). Aucun test, aucune source, aucun fichier de configuration. Dans le `package.json` du CLI, la dépendance sur `core` est devenue `0.1.0` exacte (plus de `workspace:*`) ; `core` n'a pour dépendance que `mdast-util-from-markdown`. Le binaire compilé affiche `0.1.0`. La prochaine étape est I2.
@@ -76,6 +76,8 @@ Le gate 6, première moitié, est passé. La prochaine étape est I3.
 
 **Jalon** : gate 6, première moitié, passé et consigné avec les commandes exactes et leurs résultats.
 
+I3 est terminée : le `README.md` a une section « Installation » (deux tarballs, ou GitHub Packages avec jeton `read:packages` et `.npmrc`, jamais de jeton écrit) ; `CLAUDE.md` indique que la phase 6 est préparée et que la publication est humaine ; le glossaire gagne « GitHub Packages », « Registre », « Tarball » et « Token » ; la section I4 ci-dessous contient les commandes exactes, avec des valeurs fictives. Il ne reste que l'étape I4, qui est la tienne.
+
 ## I3. Documentation
 
 - README : section « Installation » (décision 5).
@@ -94,6 +96,56 @@ Le gate 6, première moitié, est passé. La prochaine étape est I3.
 3. Publier **`core` en premier**, puis le CLI (`workspace:*` devient une version exacte au `pack`, donc le CLI doit trouver `core` déjà publié).
 4. Dans les paramètres de chaque paquet sur GitHub, donner l'accès aux personnes qui l'installeront (les deux paquets).
 5. Essai final : dossier vierge, `.npmrc` avec le scope et un jeton `read:packages`, `pnpm add @oumardiagne/claudoscope`, puis `npx claudoscope` : mêmes sorties que les snapshots.
+
+### Commandes (valeurs fictives entre chevrons)
+
+À lancer dans PowerShell, une par une. Le jeton ne s'écrit jamais dans le dépôt, ni dans un message, ni dans une commande : seulement dans le `.npmrc` de ton dossier personnel.
+
+**1. Envoyer le dépôt et attendre la CI**
+
+```powershell
+git push origin main
+```
+
+Puis ouvrir l'onglet « Actions » du dépôt `OumarDiagne/dd-claudoscope` : le workflow `ci` doit être vert (vérification, dogfooding, arbre inchangé). S'il est rouge, on corrige avant toute publication.
+
+**2. Jeton et `.npmrc` personnel**
+
+Sur GitHub : Paramètres, Paramètres de développeur, Jetons d'accès personnels, Jetons (classique), avec les droits `write:packages` et `read:packages`. Puis ajouter cette ligne au `.npmrc` de ton dossier personnel :
+
+```text
+//npm.pkg.github.com/:_authToken=<TON_JETON>
+```
+
+**3. Empaqueter depuis le commit envoyé, puis publier `core` avant le CLI**
+
+```powershell
+pnpm -r pack --pack-destination <DOSSIER_DES_TARBALLS>
+npm publish <DOSSIER_DES_TARBALLS>\oumardiagne-claudoscope-core-0.1.0.tgz
+npm publish <DOSSIER_DES_TARBALLS>\oumardiagne-claudoscope-0.1.0.tgz
+```
+
+On publie les tarballs eux-mêmes (ceux qu'on peut tester avant) ; le registre est lu dans le `publishConfig` de leur `package.json`. Si la publication de `core` échoue, on ne publie pas le CLI.
+
+**4. Accès**
+
+Sur GitHub, dans la page de chaque paquet : « Package settings », puis ajouter les personnes ou les équipes autorisées à l'installer, pour **les deux** paquets.
+
+**5. Essai final, dans un dossier vierge**
+
+```powershell
+mkdir <DOSSIER_ESSAI>; cd <DOSSIER_ESSAI>
+npm init -y
+```
+
+Ajouter au `.npmrc` du dossier la ligne `@oumardiagne:registry=https://npm.pkg.github.com` (le jeton `read:packages` est déjà dans le `.npmrc` personnel), puis :
+
+```powershell
+pnpm add @oumardiagne/claudoscope
+npx claudoscope --version
+```
+
+La version doit être `0.1.0`. Ensuite, comparer avec une fixture fautive et une fixture saine : mêmes sorties que les snapshots, codes 1, 0 et 2. Je peux fournir un script de comparaison (celui de I2) si tu me donnes le dossier de l'essai.
 
 **Jalon** : gate 6 passé en entier. Je ne peux pas l'observer moi-même (mes règles m'interdisent de lire `~/.npmrc` et de publier) : tu me communiques le résultat de l'essai final, et je consigne le résultat dans ce suivi.
 

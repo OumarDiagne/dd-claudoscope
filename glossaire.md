@@ -19,6 +19,7 @@ Ce fichier explique en quelques mots les termes techniques que l'on rencontre da
 | **Finding** | Nom anglais du **constat**, utilisé dans le code et dans le JSON : c'est le type `Finding`, avec les champs `ruleId`, `severity`, `path`, `line`, `column` et `message`. Le moteur (**core**) renvoie une liste de `Finding` triée, toujours dans le même ordre. |
 | **Fixtures** | Jeux d'exemple fabriqués pour les tests, en général un dépôt sain et un dépôt fautif. Ils sont créés dans un dossier temporaire pendant le test, puis effacés. |
 | **Gate** | « Porte de validation » : un critère observable à satisfaire avant de passer à l'étape suivante. Le design doc en fixe un par phase du projet. |
+| **GitHub Packages** | Service de GitHub qui héberge des paquets, ici les deux paquets de Claudoscope. Il est privé : pour installer, il faut un **jeton d'accès** et avoir reçu l'accès aux paquets. |
 | **Gravité** | Niveau d'importance d'un constat : **erreur** (`error`, quelque chose est cassé) ou **avertissement** (`warn`, à corriger mais non bloquant par défaut). |
 | **Import** | Ligne d'un `CLAUDE.md` qui commence par `@` suivi d'un chemin, par exemple `@docs/regles.md`, et demande à Claude Code d'inclure ce fichier. Il est « mort » si le fichier n'existe pas. |
 | **Linter** | Programme qui analyse des fichiers sans les exécuter et signale les problèmes qu'il y trouve. Claudoscope est un linter pour les fichiers `CLAUDE.md`. |
@@ -26,8 +27,11 @@ Ce fichier explique en quelques mots les termes techniques que l'on rencontre da
 | **npm** | Gestionnaire de paquets livré avec Node.js : il installe, met à jour et publie les bibliothèques JavaScript. |
 | **npx** | Commande de npm qui lance directement un outil sans l'installer au préalable, par exemple `npx claudoscope` dans le dossier de votre projet. |
 | **pnpm** | Gestionnaire de paquets alternatif à npm, utilisé dans ce projet pour installer les dépendances et lancer les commandes comme `pnpm verify`. |
+| **Registre** | Serveur qui stocke des paquets et les distribue à ceux qui les installent. Le registre public de npm est le plus connu ; Claudoscope utilise celui de **GitHub Packages**, configuré dans le fichier `.npmrc`. |
 | **Règles** | Contrôles individuels de Claudoscope : `dead-import`, `max-lines`, `dead-link` et `secret`. Chacune a un nom stable et une gravité. |
 | **Secret** | Clé, jeton ou mot de passe qui donne accès à un service (AWS, GitHub, Slack…). Claudoscope en reconnaît plusieurs familles par leur préfixe et n'affiche jamais que ce préfixe suivi de `****`, jamais la valeur. |
 | **Snapshot** | Instantané d'une sortie attendue, enregistré dans un fichier. Le test échoue si la sortie change, pour que toute modification de format soit volontaire. |
+| **Tarball** | Archive `.tgz` qui contient un paquet prêt à installer. Claudoscope en produit deux (`core` et le CLI) avec `pnpm -r pack`, qui s'installent ensemble, même sans connexion à un registre. |
+| **Token** (jeton d'accès) | Longue suite de caractères qui joue le rôle d'un mot de passe pour un programme. Pour installer depuis GitHub Packages, il faut un jeton avec le droit `read:packages`. Il se range dans le `.npmrc` de votre dossier personnel, jamais dans un dépôt. C'est un **secret** : Claudoscope le signalerait s'il apparaissait dans un `CLAUDE.md`. |
 | **Tranche verticale** | Manière de construire un logiciel en réalisant une petite fonctionnalité de bout en bout (lecture, analyse, affichage) plutôt que couche par couche. La première tranche de Claudoscope est la règle `dead-import`, décrite dans [tranche-verticale.md](tranche-verticale.md). |
 | **Vitest** | Outil qui exécute les tests automatiques du projet, mesure la part du code qu'ils couvrent et compare les sorties à des **snapshots**. |

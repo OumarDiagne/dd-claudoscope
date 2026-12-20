@@ -3,7 +3,7 @@
 Linter déterministe, local et hors ligne pour les fichiers `CLAUDE.md` d'un dépôt.
 Voir [design-doc.md](design-doc.md) pour le périmètre et l'architecture.
 
-> État : les quatre règles de la v1 sont implémentées et le CLI fonctionne. Il reste la distribution (phase 6) : le paquet n'est pas encore publié, on le lance donc depuis le dépôt.
+> État : version `0.1.0`. Les quatre règles de la v1 sont implémentées et le CLI fonctionne. La diffusion est privée, sur GitHub Packages : voir [Installation](#installation).
 
 ## Ce qu'il vérifie
 
@@ -17,6 +17,45 @@ Claudoscope analyse `./CLAUDE.md`, `./.claude/CLAUDE.md` et les `CLAUDE.md` des 
 | `max-lines` | avertissement | un fichier de plus de 200 lignes |
 
 Le détail des messages et des codes de retour est dans [erreurs-et-codes.md](erreurs-et-codes.md).
+
+## Installation
+
+Claudoscope se compose de **deux paquets** : `@oumardiagne/claudoscope-core` (les règles) et `@oumardiagne/claudoscope` (la commande). Le second a besoin du premier : avec les fichiers `.tgz`, il faut donc installer les deux ensemble ; depuis le registre, `core` est installé automatiquement. Il faut Node.js ≥ 24.
+
+Dans le dossier du projet à analyser (créez d'abord un `package.json` avec `npm init -y` s'il n'y en a pas) :
+
+**Avec les deux fichiers `.tgz`** (aucun compte ni jeton nécessaire, et l'installation fonctionne hors ligne si les dépendances sont dans le cache npm) :
+
+```powershell
+npm install ./oumardiagne-claudoscope-core-0.1.0.tgz ./oumardiagne-claudoscope-0.1.0.tgz
+```
+
+**Depuis GitHub Packages** (le registre est privé : il faut avoir reçu l'accès aux deux paquets) :
+
+1. Créez un jeton d'accès personnel classique sur GitHub, avec le droit `read:packages`.
+2. Dans le fichier `.npmrc` de votre dossier personnel (jamais dans un dépôt), ajoutez le jeton :
+
+   ```text
+   //npm.pkg.github.com/:_authToken=<VOTRE_JETON>
+   ```
+
+3. Ajoutez le scope au `.npmrc` du projet (il ne contient jamais de jeton) :
+
+   ```text
+   @oumardiagne:registry=https://npm.pkg.github.com
+   ```
+
+4. Installez :
+
+   ```powershell
+   pnpm add -D @oumardiagne/claudoscope
+   ```
+
+Puis, à la racine du projet :
+
+```powershell
+npx claudoscope
+```
 
 ## Utilisation
 
