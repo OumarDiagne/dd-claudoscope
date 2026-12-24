@@ -147,3 +147,36 @@ describe("isTargetFile", () => {
     expect(isTargetFile(path)).toBe(expected);
   });
 });
+
+describe("dead-import : `_` d'un nom de fichier lus comme une emphase", () => {
+  const run = (content: string, exists: (path: string) => boolean) =>
+    lint({ files: [{ path: "CLAUDE.md", content }], exists });
+
+  it.each([
+    ["dossier en gras", "Voir @docs/__tests__/a.md ici", "docs/__tests__/a.md"],
+    ["fichier en gras", "@pkg/__init__.py", "pkg/__init__.py"],
+    ["dès le début du chemin", "@__tests__/a.md", "__tests__/a.md"],
+    ["emphase simple", "@docs/_prive_/a.md", "docs/_prive_/a.md"],
+    ["deux fois", "@a/__b__/__c__/d.md", "a/__b__/__c__/d.md"],
+    ["dans un gras en *", "**@docs/__tests__/a.md**", "docs/__tests__/a.md"],
+  ])("lit le chemin entier : %s", (_cas, content, path) => {
+    expect(run(`${content}\n`, existsIn(path))).toEqual([]);
+    expect(run(`${content}\n`, existsIn()).map((f) => f.message)).toEqual([
+      `Import mort : « @${path} » ne mène à aucun fichier (${path}).`,
+    ]);
+  });
+
+  it.each([
+    ["gras collé après le chemin", "@a.md**note**"],
+    ["chemin en gras", "**@a.md** et __@a.md__"],
+    ["code collé après le chemin", "@a.md`code`"],
+    ["texte d'un lien", "[@a.md](https://exemple.fr)"],
+  ])("s'arrête où finit le chemin : %s", (_cas, content) => {
+    expect(run(`${content}\n`, existsIn("a.md"))).toEqual([]);
+  });
+
+  it("ne signale qu'une fois un import situé dans une emphase voisine", () => {
+    const findings = run("texte __voir @x.md ici__ et @y.md\n", existsIn());
+    expect(findings.map((f) => f.column)).toEqual([14, 29]);
+  });
+});

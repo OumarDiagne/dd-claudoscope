@@ -15,8 +15,12 @@ export const deadImport: Rule = {
   check(ctx) {
     const findings: Finding[] = [];
     for (const zone of ctx.zones) {
-      const text = ctx.source.slice(zone.start, zone.end);
+      const text = ctx.source.slice(zone.start, zone.pathEnd);
       for (const match of text.matchAll(IMPORT)) {
+        // Au-delà de la zone, on ne fait que terminer un chemin : une autre zone lit la suite.
+        if (zone.start + match.index >= zone.end) {
+          break;
+        }
         const raw = match[1] ?? "";
         // Un chemin entre guillemets n'est pas un import.
         if (raw.startsWith('"') || raw.startsWith("'")) {

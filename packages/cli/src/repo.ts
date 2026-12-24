@@ -2,8 +2,15 @@
  * Accès au disque : parcours du dépôt, lecture des `CLAUDE.md` et vérification d'existence.
  * Lecture seule : rien n'est jamais créé, modifié ni supprimé (invariant 5).
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import {
+  type Dirent,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { isTargetFile, type LintInput, type SourceFile } from "@oumardiagne/claudoscope-core";
 
 /** Dossiers jamais parcourus, à n'importe quelle profondeur. */
@@ -50,39 +57,82 @@ export function discoverFiles(root: string): string[] {
   return found.sort(compareNames);
 }
 
+/** Nombre de liens symboliques suivis au plus pour un chemin : au-delà, c'est une boucle. */
+const MAX_LINKS = 40;
+
+/** Segments de `target` sous l'une des `roots`, ou `undefined` s'il est hors du dépôt. */
+function segmentsInside(roots: readonly string[], target: string): string[] | undefined {
+  for (const root of roots) {
+    const path = relative(root, target);
+    if (path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path)) {
+      return path.split(sep).filter((segment) => segment !== "");
+    }
+  }
+  return undefined;
+}
+
 /**
  * Fabrique `exists` pour `root` : vrai pour un fichier dont chaque segment du chemin porte
  * exactement le nom demandé, casse comprise, sur tous les OS. Un dossier n'est pas un fichier.
+ *
+ * Un lien symbolique est suivi tant qu'il reste dans le dépôt. S'il en sort, sa cible n'est jamais
+ * consultée (invariant 10) et la réponse est vrai : on ne signale pas ce qu'on ne vérifie pas.
  */
 function createExists(root: string): (path: string) => boolean {
-  const cache = new Map<string, ReadonlySet<string>>();
+  // Une cible absolue peut être écrite avec le chemin réel de la racine, si celle-ci passe par un lien.
+  const roots = [root, realpathSync(root)];
+  const cache = new Map<string, ReadonlyMap<string, Dirent>>();
 
-  function namesIn(dir: string): ReadonlySet<string> {
-    let names = cache.get(dir);
-    if (names === undefined) {
+  function entriesIn(dir: string): ReadonlyMap<string, Dirent> {
+    let entries = cache.get(dir);
+    if (entries === undefined) {
       try {
-        names = new Set(readdirSync(dir));
+        entries = new Map(
+          readdirSync(dir, { withFileTypes: true }).map((entry) => [entry.name, entry]),
+        );
       } catch {
-        names = new Set();
+        entries = new Map();
       }
-      cache.set(dir, names);
+      cache.set(dir, entries);
     }
-    return names;
+    return entries;
   }
 
   return (path) => {
+    let pending = path.split("/");
     let current = root;
-    for (const segment of path.split("/")) {
-      if (!namesIn(current).has(segment)) {
+    let links = 0;
+    let isFile = false;
+    for (let segment = pending.shift(); segment !== undefined; segment = pending.shift()) {
+      const entry = entriesIn(current).get(segment);
+      if (entry === undefined) {
         return false;
       }
-      current = join(current, segment);
+      if (!entry.isSymbolicLink()) {
+        current = join(current, segment);
+        isFile = entry.isFile();
+        continue;
+      }
+      links += 1;
+      if (links > MAX_LINKS) {
+        return false;
+      }
+      let target: string;
+      try {
+        target = resolve(current, readlinkSync(join(current, segment)));
+      } catch {
+        return false;
+      }
+      const inside = segmentsInside(roots, target);
+      if (inside === undefined) {
+        return true;
+      }
+      // La cible est relue depuis la racine : ses propres segments peuvent être des liens.
+      pending = [...inside, ...pending];
+      current = root;
+      isFile = false;
     }
-    try {
-      return statSync(current).isFile();
-    } catch {
-      return false;
-    }
+    return isFile;
   };
 }
 

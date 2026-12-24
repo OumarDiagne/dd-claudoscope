@@ -1,6 +1,7 @@
 import { resolveInRepo } from "../paths.js";
 import { positionAt } from "../source.js";
 import type { Finding, Rule } from "../types.js";
+import { maskSecrets } from "./secret-patterns.js";
 
 /** Cible qui commence par un schéma (`https:`, `mailto:`…) : un lien externe, jamais vérifié. */
 const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
@@ -12,6 +13,15 @@ function decodePercent(target: string): string {
   } catch {
     return target;
   }
+}
+
+/**
+ * Cible à citer dans le message : telle qu'écrite, sauf si des `%xx` y cachent un secret. On cite
+ * alors la forme décodée, la seule que le masquage de `lint()` sait reconnaître.
+ */
+function quotedTarget(url: string): string {
+  const decoded = decodePercent(url);
+  return maskSecrets(decoded) === decoded ? url : decoded;
 }
 
 /**
@@ -44,7 +54,7 @@ export const deadLink: Rule = {
         path: ctx.path,
         line,
         column,
-        message: `Lien mort : « ${link.url} » ne mène à aucun fichier (${resolved}).`,
+        message: `Lien mort : « ${quotedTarget(link.url)} » ne mène à aucun fichier (${resolved}).`,
       });
     }
     return findings;

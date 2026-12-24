@@ -1,5 +1,6 @@
 import { parse } from "./parse.js";
 import { RULES } from "./rules/index.js";
+import { maskSecrets } from "./rules/secret-patterns.js";
 import { normalize } from "./source.js";
 import type { Finding, LintInput } from "./types.js";
 
@@ -21,7 +22,7 @@ function compareFindings(a: Finding, b: Finding): number {
   );
 }
 
-/** Analyse les fichiers fournis et renvoie les constats triés. */
+/** Analyse les fichiers fournis et renvoie les constats triés, secrets masqués (invariant 6). */
 export function lint(input: LintInput): Finding[] {
   const findings: Finding[] = [];
   const maxLines = input.maxLines ?? DEFAULT_MAX_LINES;
@@ -37,7 +38,9 @@ export function lint(input: LintInput): Finding[] {
       maxLines,
     };
     for (const rule of RULES) {
-      findings.push(...rule.check(ctx));
+      for (const finding of rule.check(ctx)) {
+        findings.push({ ...finding, message: maskSecrets(finding.message) });
+      }
     }
   }
   return findings.sort(compareFindings);

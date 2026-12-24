@@ -123,3 +123,44 @@ describe("exists", () => {
     expect(loadRepo(root).exists("a.md/b.md")).toBe(false);
   });
 });
+
+describe("exists : liens symboliques", () => {
+  let outside: string;
+
+  beforeEach(() => {
+    outside = mkdtempSync(join(tmpdir(), "claudoscope-dehors-"));
+  });
+
+  afterEach(() => {
+    rmSync(outside, { recursive: true, force: true });
+  });
+
+  /** Lien vers un dossier ; `junction` ne demande aucun droit particulier sous Windows. */
+  const link = (target: string, path: string) => symlinkSync(target, join(root, path), "junction");
+
+  it("ne vérifie jamais une cible hors du dépôt, présente ou non (invariant 10)", () => {
+    writeFileSync(join(outside, "present.md"), "");
+    link(outside, "lien");
+    const { exists } = loadRepo(root);
+    expect(exists("lien/present.md")).toBe(true);
+    expect(exists("lien/absent.md")).toBe(true);
+  });
+
+  it("suit un lien qui reste dans le dépôt, casse comprise", () => {
+    write({ "reel/a.md": "" });
+    link(join(root, "reel"), "lien");
+    link(join(root, "lien"), "chaine");
+    const { exists } = loadRepo(root);
+    expect(exists("lien/a.md")).toBe(true);
+    expect(exists("chaine/a.md")).toBe(true);
+    expect(exists("lien/A.md")).toBe(false);
+    expect(exists("lien/absent.md")).toBe(false);
+    expect(exists("lien")).toBe(false);
+  });
+
+  it("faux pour une boucle de liens", () => {
+    link(join(root, "b"), "a");
+    link(join(root, "a"), "b");
+    expect(loadRepo(root).exists("a/x.md")).toBe(false);
+  });
+});

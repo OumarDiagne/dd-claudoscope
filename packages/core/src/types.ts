@@ -28,7 +28,10 @@ export interface SourceFile {
 /** Entrée de `lint()`. */
 export interface LintInput {
   readonly files: readonly SourceFile[];
-  /** Vrai si le chemin (relatif à la racine, avec des `/`) existe, casse comprise. */
+  /**
+   * Vrai si le chemin (relatif à la racine, avec des `/`) existe, casse comprise, ou s'il sort du
+   * dépôt par un lien symbolique et n'est donc pas vérifié (invariant 10).
+   */
   readonly exists: (path: string) => boolean;
   /** Seuil de `max-lines` ; `DEFAULT_MAX_LINES` quand il est absent. */
   readonly maxLines?: number | undefined;

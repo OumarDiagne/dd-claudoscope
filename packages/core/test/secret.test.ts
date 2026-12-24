@@ -309,3 +309,46 @@ describe("secret : invariant 6, la valeur n'apparaît jamais", () => {
     expect(serialized).toContain(`${prefix}****`);
   });
 });
+
+describe("secret : invariant 6, les autres règles ne divulguent rien", () => {
+  const body = fake("", 36, GITHUB_ALPHABET);
+  const token = `ghp_${body}`;
+
+  it.each([
+    ["import", `@${token}`, "dead-import"],
+    ["import dans un dossier", `@docs/${token}.md`, "dead-import"],
+    ["lien", `[x](${token}.md)`, "dead-link"],
+    ["ancre d'un lien", `[x](absent.md#${token})`, "dead-link"],
+    ["préfixe encodé en %xx", `[x](%67hp_${body}.md)`, "dead-link"],
+    ["séparateur encodé en %xx", `[x](docs%2F${token}.md)`, "dead-link"],
+    ["préfixe encodé en entité", `[x](&#103;hp_${body}.md)`, "dead-link"],
+  ])("%s", (_cas, content, ruleId) => {
+    const findings = lint({
+      files: [{ path: "CLAUDE.md", content: `${content}\n` }],
+      exists: () => false,
+    });
+    expect(findings.map((finding) => finding.ruleId)).toContain(ruleId);
+    const serialized = JSON.stringify(findings);
+    expect(serialized).not.toContain(body);
+    expect(serialized).toContain("ghp_****");
+  });
+
+  it.each([
+    ["AWS", fake("AKIA", 16, AWS_ALPHABET), "AKIA"],
+    ["GitHub à portée fine", fake("github_pat_", 40, GITHUB_ALPHABET), "github_pat_"],
+    ["GitLab", fake("glpat-", 30, "abcXYZ019_-"), "glpat-"],
+    ["GitLab, corps lu comme une emphase", `glpat-${"abc-_def_-".repeat(3)}`, "glpat-"],
+    ["npm", fake("npm_", 36, GITHUB_ALPHABET), "npm_"],
+    ["Anthropic", fake("sk-ant-", 60, "abcdef012345-_XYZ"), "sk-ant-"],
+    ["Slack", fake("xoxb-", 24, "0123456789abcdXYZ-"), "xoxb-"],
+  ])("%s dans un import mort", (_cas, value, prefix) => {
+    const findings = lint({
+      files: [{ path: "CLAUDE.md", content: `@${value}\n` }],
+      exists: () => false,
+    });
+    const deadImport = findings.find((finding) => finding.ruleId === "dead-import");
+    expect(deadImport?.message).toBe(
+      `Import mort : « @${prefix}**** » ne mène à aucun fichier (${prefix}****).`,
+    );
+  });
+});

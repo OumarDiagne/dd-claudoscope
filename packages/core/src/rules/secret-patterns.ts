@@ -57,3 +57,16 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     display: (match) => match[0],
   },
 ];
+
+/**
+ * Remplace dans `text` chaque secret connu par `<préfixe>****`. `lint()` l'applique au message de
+ * tous les constats : une règle qui cite une cible du fichier ne peut donc pas divulguer un
+ * secret (invariant 6). Un motif qui fournit `display` n'a rien à masquer : il ne capture qu'un
+ * marqueur public.
+ */
+export function maskSecrets(text: string): string {
+  return SECRET_PATTERNS.filter((pattern) => pattern.display === undefined).reduce(
+    (masked, pattern) => masked.replace(pattern.regex, "$1****"),
+    text,
+  );
+}
