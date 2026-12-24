@@ -10,6 +10,12 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 export interface TextZone {
   readonly start: number;
   readonly end: number;
+  /**
+   * Fin de la portion où un chemin commencé dans la zone peut se poursuivre (au moins `end`).
+   * Elle dépasse `end` quand Markdown a lu comme une emphase les `_` d'un nom de fichier :
+   * `@docs/__tests__/a.md` donne un texte, un gras et un texte, mais un seul chemin.
+   */
+  readonly pathEnd: number;
 }
 
 /**
@@ -49,23 +55,54 @@ interface MdNode {
  */
 export function parse(source: string): ParsedDocument {
   const document: ParsedDocument = { zones: [], links: [] };
-  collect(fromMarkdown(source), document);
+  collect(fromMarkdown(source), source, document);
   return document;
 }
 
-function collect(node: MdNode, document: ParsedDocument): void {
+function collect(node: MdNode, source: string, document: ParsedDocument): void {
   const start = node.position?.start.offset;
-  const end = node.position?.end.offset;
-  if (node.type === "text") {
-    if (start !== undefined && end !== undefined) {
-      document.zones.push({ start, end });
-    }
-    return;
-  }
   if ((node.type === "link" || node.type === "definition") && start !== undefined) {
     document.links.push({ url: node.url ?? "", start });
   }
-  for (const child of node.children ?? []) {
-    collect(child, document);
+  const children = node.children ?? [];
+  const pathEnds = findPathEnds(children, source);
+  children.forEach((child, index) => {
+    if (child.type !== "text") {
+      collect(child, source, document);
+      return;
+    }
+    const textStart = child.position?.start.offset;
+    const textEnd = child.position?.end.offset;
+    if (textStart !== undefined && textEnd !== undefined) {
+      const pathEnd = pathEnds[index] ?? textEnd;
+      document.zones.push({ start: textStart, end: textEnd, pathEnd });
+    }
+  });
+}
+
+/** Vrai pour un voisin qui prolonge un chemin : un texte ou une emphase en `_`. */
+function continuesPath(node: MdNode, source: string): boolean {
+  if (node.type === "text") {
+    return true;
   }
+  const start = node.position?.start.offset;
+  const isEmphasis = node.type === "emphasis" || node.type === "strong";
+  return isEmphasis && start !== undefined && source[start] === "_";
+}
+
+/**
+ * Pour chaque voisin, fin de la suite de textes et d'emphases en `_` à laquelle il appartient.
+ * Les emphases en `*` l'arrêtent, car `@a.md**note**` est un chemin suivi d'un texte en gras ;
+ * un `_`, lui, n'ouvre jamais d'emphase juste après une lettre ou un chiffre (CommonMark).
+ * Un seul passage, de droite à gauche : le coût reste linéaire sur un long paragraphe.
+ */
+function findPathEnds(children: readonly MdNode[], source: string): (number | undefined)[] {
+  let end: number | undefined;
+  return children
+    .toReversed()
+    .map((node) => {
+      end = continuesPath(node, source) ? (end ?? node.position?.end.offset) : undefined;
+      return end;
+    })
+    .reverse();
 }

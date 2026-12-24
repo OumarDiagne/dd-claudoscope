@@ -146,6 +146,16 @@ describe("messages d'arguments en français", () => {
     expect(result.err).toBe(`claudoscope : l'option ${option} attend une valeur\n`);
   });
 
+  it.each([
+    ["--format", ["--format", "--fail-on", "warn"]],
+    ["--max-lines", ["--max-lines", "-5"]],
+    ["--fail-on", ["--fail-on", "-x"]],
+  ])("valeur manquante pour %s, suivie d'un argument en `-`", (option, args) => {
+    const result = exec(...args);
+    expect(result.code).toBe(EXIT_USAGE);
+    expect(result.err).toBe(`claudoscope : l'option ${option} attend une valeur\n`);
+  });
+
   it("valeur donnée à une option sans valeur", () => {
     const result = exec("--help=oui");
     expect(result.code).toBe(EXIT_USAGE);

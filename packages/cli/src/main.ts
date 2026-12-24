@@ -70,9 +70,10 @@ function describeArgsError(error: unknown): string {
     return `option inconnue : ${option}`;
   }
   if (code === "ERR_PARSE_ARGS_INVALID_OPTION_VALUE") {
-    return message.includes("argument missing")
-      ? `l'option ${option} attend une valeur`
-      : `l'option ${option} n'accepte pas de valeur`;
+    // Valeur absente, ou suivie d'un argument en `-` que Node juge ambigu : il manque une valeur.
+    return message.includes("does not take an argument")
+      ? `l'option ${option} n'accepte pas de valeur`
+      : `l'option ${option} attend une valeur`;
   }
   return `arguments invalides : ${message}`;
 }

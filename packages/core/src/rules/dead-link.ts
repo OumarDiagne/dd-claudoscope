@@ -1,18 +1,10 @@
 import { resolveInRepo } from "../paths.js";
 import { positionAt } from "../source.js";
 import type { Finding, Rule } from "../types.js";
+import { decodePercent, quotePath } from "./quote.js";
 
 /** Cible qui commence par un schéma (`https:`, `mailto:`…) : un lien externe, jamais vérifié. */
 const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
-
-/** Décode les `%xx` ; une séquence invalide laisse la cible telle quelle. */
-function decodePercent(target: string): string {
-  try {
-    return decodeURIComponent(target);
-  } catch {
-    return target;
-  }
-}
 
 /**
  * Seuls les liens locaux vers un `.md` sont vérifiés : ni URL externe, ni ancre seule,
@@ -44,7 +36,7 @@ export const deadLink: Rule = {
         path: ctx.path,
         line,
         column,
-        message: `Lien mort : « ${link.url} » ne mène à aucun fichier (${resolved}).`,
+        message: `Lien mort : « ${quotePath(link.url)} » ne mène à aucun fichier (${quotePath(resolved)}).`,
       });
     }
     return findings;

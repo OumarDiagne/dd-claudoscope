@@ -3,7 +3,7 @@
  * puis analysés par `run` et par le binaire compilé. Les mêmes fichiers doivent donner la même
  * sortie, octet pour octet (invariant 3). Le faux secret est assemblé ici (design doc §3.4).
  */
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn as spawnAsync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -205,5 +205,30 @@ describe("binaire compilé", () => {
     const real = spawn(root);
     expect(real.status).toBe(EXIT_OK);
     expect(real.stdout).toBe(analyse(root).out);
+  });
+
+  /** Lance le binaire et ferme la lecture dès les premiers octets, comme `| head -1`. */
+  function closeEarly(
+    root: string,
+    extra: string[],
+  ): Promise<{ code: number | null; err: string }> {
+    return new Promise((resolve, reject) => {
+      const child = spawnAsync(process.execPath, [bin, root, ...extra]);
+      let err = "";
+      child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+        err += chunk;
+      });
+      child.stdout.once("data", () => child.stdout.destroy());
+      child.on("error", reject);
+      child.on("close", (code) => resolve({ code, err }));
+    });
+  }
+
+  it("une sortie fermée avant la fin garde le code de l'analyse (invariant 8)", async () => {
+    const root = newRoot();
+    // Des avertissements seuls : le code 0 distingue l'analyse d'un plantage de Node (code 1).
+    write(root, [["CLAUDE.md", "[x](absent.md)\n".repeat(5000)]]);
+    expect(await closeEarly(root, [])).toEqual({ code: EXIT_OK, err: "" });
+    expect(await closeEarly(root, ["--fail-on", "warn"])).toEqual({ code: EXIT_FINDINGS, err: "" });
   });
 });

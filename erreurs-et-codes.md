@@ -19,6 +19,8 @@ L'identifiant est le nom stable de la règle (colonne « règle » de la sortie)
 | `dead-link` | avertissement | Un lien Markdown vers un `.md` inexistant | `Lien mort : « docs/guide.md#install » ne mène à aucun fichier (docs/guide.md).` | le `[` |
 | `max-lines` | avertissement | Un fichier de plus de N lignes (200 par défaut, réglable par `--max-lines`) | `Fichier trop long : 201 lignes (maximum 200).` | ligne N + 1, colonne 1 |
 
+Un secret connu présent dans une cible citée par `dead-import` ou `dead-link` est masqué lui aussi (`ghp_****`), de même qu'un secret présent dans le chemin du `CLAUDE.md`. Une cible qui sort du dépôt par un lien symbolique n'est pas vérifiée, donc jamais signalée.
+
 Le chemin entre parenthèses est celui où Claudoscope a cherché le fichier, une fois résolu depuis le `CLAUDE.md` concerné.
 
 ### Familles de la règle `secret`
@@ -43,7 +45,7 @@ Elles sont écrites sur la sortie d'erreur, préfixées par `claudoscope : `, et
 | Cause | Message |
 |---|---|
 | Option inconnue | `option inconnue : --x` |
-| Option sans sa valeur | `l'option --x attend une valeur` |
+| Option sans sa valeur, ou suivie d'un argument qui commence par `-` | `l'option --x attend une valeur` |
 | Valeur donnée à une option qui n'en prend pas | `l'option --x n'accepte pas de valeur` |
 | `--format` invalide | `format inconnu « x » (attendu : text ou json)` |
 | `--fail-on` invalide | `--fail-on inconnu « x » (attendu : error ou warn)` |
@@ -71,6 +73,8 @@ Le seuil dépend de `--fail-on` :
 | `--fail-on warn` | les erreurs et les avertissements |
 
 Avec `--fail-on error`, un dépôt qui n'a que des avertissements sort donc avec 0 : ils sont affichés, mais ne font pas échouer.
+
+Si le programme qui lit la sortie s'arrête avant la fin (`claudoscope | head`), le code reste celui de l'analyse.
 
 ## 4. Dernière ligne de la sortie texte
 

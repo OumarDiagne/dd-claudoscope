@@ -309,3 +309,102 @@ describe("secret : invariant 6, la valeur n'apparaît jamais", () => {
     expect(serialized).toContain(`${prefix}****`);
   });
 });
+
+describe("secret : invariant 6, les autres règles ne divulguent rien", () => {
+  const body = fake("", 36, GITHUB_ALPHABET);
+  const token = `ghp_${body}`;
+
+  it.each([
+    ["import", `@${token}`, "dead-import"],
+    ["import dans un dossier", `@docs/${token}.md`, "dead-import"],
+    ["import, séparateur encodé en %xx", `@docs%2F${token}.md`, "dead-import"],
+    ["import, préfixe encodé en %xx", `@%67hp_${body}.md`, "dead-import"],
+    ["import, `%` invalide", `@50%/docs%2F${token}.md`, "dead-import"],
+    ["lien", `[x](${token}.md)`, "dead-link"],
+    ["ancre d'un lien", `[x](absent.md#${token})`, "dead-link"],
+    ["préfixe encodé en %xx", `[x](%67hp_${body}.md)`, "dead-link"],
+    ["séparateur encodé en %xx", `[x](docs%2F${token}.md)`, "dead-link"],
+    ["`%` invalide dans l'ancre, séparateur encodé", `[x](docs%2F${token}.md#100%)`, "dead-link"],
+    ["`%` invalide dans l'ancre, préfixe encodé", `[x](%67hp_${body}.md#100%)`, "dead-link"],
+    ["`%` invalide dans le chemin", `[x](50%/docs%2F${token}.md)`, "dead-link"],
+    ["octet invalide collé au jeton", `[x](docs%2F%FF${token}.md)`, "dead-link"],
+    ["préfixe encodé en entité", `[x](&#103;hp_${body}.md)`, "dead-link"],
+  ])("%s", (_cas, content, ruleId) => {
+    const findings = lint({
+      files: [{ path: "CLAUDE.md", content: `${content}\n` }],
+      exists: () => false,
+    });
+    expect(findings.map((finding) => finding.ruleId)).toContain(ruleId);
+    const serialized = JSON.stringify(findings);
+    expect(serialized).not.toContain(body);
+    expect(serialized).toContain("ghp_****");
+  });
+
+  it.each([
+    ["AWS", fake("AKIA", 16, AWS_ALPHABET), "AKIA"],
+    ["GitHub à portée fine", fake("github_pat_", 40, GITHUB_ALPHABET), "github_pat_"],
+    ["GitLab", fake("glpat-", 30, "abcXYZ019_-"), "glpat-"],
+    ["GitLab, corps lu comme une emphase", `glpat-${"abc-_def_-".repeat(3)}`, "glpat-"],
+    ["npm", fake("npm_", 36, GITHUB_ALPHABET), "npm_"],
+    ["Anthropic", fake("sk-ant-", 60, "abcdef012345-_XYZ"), "sk-ant-"],
+    ["Slack", fake("xoxb-", 24, "0123456789abcdXYZ-"), "xoxb-"],
+  ])("%s dans un import mort", (_cas, value, prefix) => {
+    const findings = lint({
+      files: [{ path: "CLAUDE.md", content: `@${value}\n` }],
+      exists: () => false,
+    });
+    const deadImport = findings.find((finding) => finding.ruleId === "dead-import");
+    expect(deadImport?.message).toBe(
+      `Import mort : « @${prefix}**** » ne mène à aucun fichier (${prefix}****).`,
+    );
+  });
+
+  it.each([
+    ["GitLab", "glpat-", fake("", 10, "abcXYZ019")],
+    ["Anthropic", "sk-ant-", fake("", 39, "abcXYZ019")],
+  ])("%s : un jeton coupé par la fin d'une emphase", (_cas, prefix, head) => {
+    const tail = fake("", 40, "defUVW345");
+    for (const [open, dir] of [
+      ["_", ""],
+      ["voir _", "docs/"],
+    ]) {
+      const findings = lint({
+        files: [{ path: "sub/CLAUDE.md", content: `${open}@${dir}${prefix}${head}_-${tail}\n` }],
+        exists: () => false,
+      });
+      expect(findings.map((finding) => finding.ruleId)).toEqual(["dead-import", "secret"]);
+      expect(findings[0]?.message).toBe(
+        `Import mort : « @${dir}${prefix}**** » ne mène à aucun fichier (sub/${dir}${prefix}****).`,
+      );
+    }
+  });
+
+  it("un `%0A` décodé ne coupe pas la ligne du constat", () => {
+    const findings = lint({
+      files: [{ path: "CLAUDE.md", content: `@docs%0A${token}.md\n` }],
+      exists: () => false,
+    });
+    expect(findings[0]?.message).toContain("docs\uFFFDghp_****.md");
+    expect(findings[0]?.message).not.toContain("\n");
+  });
+
+  it("un jeton dans le nom d'un dossier : masqué dans le chemin, ordre inchangé", () => {
+    const other = `ghp_${"0".repeat(36)}`;
+    const findings = lint({
+      files: [token, other].map((dir) => ({
+        path: `${dir}/CLAUDE.md`,
+        content: `@${dir[4]}.md\n`,
+      })),
+      exists: () => false,
+    });
+    const serialized = JSON.stringify(findings);
+    expect(serialized).not.toContain(body);
+    expect(serialized).not.toContain(other);
+    expect(findings.map((finding) => finding.path)).toEqual([
+      "ghp_****/CLAUDE.md",
+      "ghp_****/CLAUDE.md",
+    ]);
+    // Trié d'après les vrais chemins : le dossier en `0` passe avant l'autre.
+    expect(findings[0]?.message).toContain("@0.md");
+  });
+});
