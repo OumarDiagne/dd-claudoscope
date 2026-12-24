@@ -19,7 +19,7 @@ L'identifiant est le nom stable de la règle (colonne « règle » de la sortie)
 | `dead-link` | avertissement | Un lien Markdown vers un `.md` inexistant | `Lien mort : « docs/guide.md#install » ne mène à aucun fichier (docs/guide.md).` | le `[` |
 | `max-lines` | avertissement | Un fichier de plus de N lignes (200 par défaut, réglable par `--max-lines`) | `Fichier trop long : 201 lignes (maximum 200).` | ligne N + 1, colonne 1 |
 
-Un secret connu présent dans une cible citée par `dead-import` ou `dead-link` est masqué lui aussi (`ghp_****`). Une cible qui sort du dépôt par un lien symbolique n'est pas vérifiée, donc jamais signalée.
+Un secret connu présent dans une cible citée par `dead-import` ou `dead-link` est masqué lui aussi (`ghp_****`), de même qu'un secret présent dans le chemin du `CLAUDE.md`. Une cible qui sort du dépôt par un lien symbolique n'est pas vérifiée, donc jamais signalée.
 
 Le chemin entre parenthèses est celui où Claudoscope a cherché le fichier, une fois résolu depuis le `CLAUDE.md` concerné.
 

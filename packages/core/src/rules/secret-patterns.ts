@@ -58,15 +58,33 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
   },
 ];
 
+/** Motifs dont la valeur est à masquer ; les autres ne capturent qu'un marqueur public. */
+const MASKED_PATTERNS = SECRET_PATTERNS.filter((pattern) => pattern.display === undefined);
+
+/** Secret repéré dans un texte, en décalages (`end` exclu), et sa forme masquée. */
+export interface SecretSpan {
+  readonly start: number;
+  readonly end: number;
+  readonly masked: string;
+}
+
+/** Position de chaque secret à masquer de `text`. */
+export function findSecrets(text: string): SecretSpan[] {
+  return MASKED_PATTERNS.flatMap((pattern) =>
+    [...text.matchAll(pattern.regex)].map((match) => ({
+      start: match.index,
+      end: match.index + match[0].length,
+      masked: `${match[1] ?? ""}****`,
+    })),
+  );
+}
+
 /**
- * Remplace dans `text` chaque secret connu par `<préfixe>****`. `lint()` l'applique au message de
- * tous les constats : une règle qui cite une cible du fichier ne peut donc pas divulguer un
+ * Remplace dans `text` chaque secret connu par `<préfixe>****`. `lint()` l'applique au
+ * chemin et au message de tous les constats : une règle qui cite une cible du fichier ne peut donc pas divulguer un
  * secret (invariant 6). Un motif qui fournit `display` n'a rien à masquer : il ne capture qu'un
  * marqueur public.
  */
 export function maskSecrets(text: string): string {
-  return SECRET_PATTERNS.filter((pattern) => pattern.display === undefined).reduce(
-    (masked, pattern) => masked.replace(pattern.regex, "$1****"),
-    text,
-  );
+  return MASKED_PATTERNS.reduce((masked, pattern) => masked.replace(pattern.regex, "$1****"), text);
 }

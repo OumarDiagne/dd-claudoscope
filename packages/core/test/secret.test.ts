@@ -317,6 +317,9 @@ describe("secret : invariant 6, les autres règles ne divulguent rien", () => {
   it.each([
     ["import", `@${token}`, "dead-import"],
     ["import dans un dossier", `@docs/${token}.md`, "dead-import"],
+    ["import, séparateur encodé en %xx", `@docs%2F${token}.md`, "dead-import"],
+    ["import, préfixe encodé en %xx", `@%67hp_${body}.md`, "dead-import"],
+    ["import, `%` invalide", `@50%/docs%2F${token}.md`, "dead-import"],
     ["lien", `[x](${token}.md)`, "dead-link"],
     ["ancre d'un lien", `[x](absent.md#${token})`, "dead-link"],
     ["préfixe encodé en %xx", `[x](%67hp_${body}.md)`, "dead-link"],
@@ -354,5 +357,54 @@ describe("secret : invariant 6, les autres règles ne divulguent rien", () => {
     expect(deadImport?.message).toBe(
       `Import mort : « @${prefix}**** » ne mène à aucun fichier (${prefix}****).`,
     );
+  });
+
+  it.each([
+    ["GitLab", "glpat-", fake("", 10, "abcXYZ019")],
+    ["Anthropic", "sk-ant-", fake("", 39, "abcXYZ019")],
+  ])("%s : un jeton coupé par la fin d'une emphase", (_cas, prefix, head) => {
+    const tail = fake("", 40, "defUVW345");
+    for (const [open, dir] of [
+      ["_", ""],
+      ["voir _", "docs/"],
+    ]) {
+      const findings = lint({
+        files: [{ path: "sub/CLAUDE.md", content: `${open}@${dir}${prefix}${head}_-${tail}\n` }],
+        exists: () => false,
+      });
+      expect(findings.map((finding) => finding.ruleId)).toEqual(["dead-import", "secret"]);
+      expect(findings[0]?.message).toBe(
+        `Import mort : « @${dir}${prefix}**** » ne mène à aucun fichier (sub/${dir}${prefix}****).`,
+      );
+    }
+  });
+
+  it("un `%0A` décodé ne coupe pas la ligne du constat", () => {
+    const findings = lint({
+      files: [{ path: "CLAUDE.md", content: `@docs%0A${token}.md\n` }],
+      exists: () => false,
+    });
+    expect(findings[0]?.message).toContain("docs\uFFFDghp_****.md");
+    expect(findings[0]?.message).not.toContain("\n");
+  });
+
+  it("un jeton dans le nom d'un dossier : masqué dans le chemin, ordre inchangé", () => {
+    const other = `ghp_${"0".repeat(36)}`;
+    const findings = lint({
+      files: [token, other].map((dir) => ({
+        path: `${dir}/CLAUDE.md`,
+        content: `@${dir[4]}.md\n`,
+      })),
+      exists: () => false,
+    });
+    const serialized = JSON.stringify(findings);
+    expect(serialized).not.toContain(body);
+    expect(serialized).not.toContain(other);
+    expect(findings.map((finding) => finding.path)).toEqual([
+      "ghp_****/CLAUDE.md",
+      "ghp_****/CLAUDE.md",
+    ]);
+    // Trié d'après les vrais chemins : le dossier en `0` passe avant l'autre.
+    expect(findings[0]?.message).toContain("@0.md");
   });
 });

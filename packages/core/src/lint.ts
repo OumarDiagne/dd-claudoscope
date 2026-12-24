@@ -39,9 +39,14 @@ export function lint(input: LintInput): Finding[] {
     };
     for (const rule of RULES) {
       for (const finding of rule.check(ctx)) {
-        findings.push({ ...finding, message: maskSecrets(finding.message) });
+        findings.push(finding);
       }
     }
   }
-  return findings.sort(compareFindings);
+  // Le tri précède le masquage : deux dossiers au même chemin masqué restent dans un ordre fixe.
+  return findings.sort(compareFindings).map((finding) => ({
+    ...finding,
+    path: maskSecrets(finding.path),
+    message: maskSecrets(finding.message),
+  }));
 }
