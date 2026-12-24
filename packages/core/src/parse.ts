@@ -65,6 +65,7 @@ function collect(node: MdNode, source: string, document: ParsedDocument): void {
     document.links.push({ url: node.url ?? "", start });
   }
   const children = node.children ?? [];
+  const pathEnds = findPathEnds(children, source);
   children.forEach((child, index) => {
     if (child.type !== "text") {
       collect(child, source, document);
@@ -73,34 +74,35 @@ function collect(node: MdNode, source: string, document: ParsedDocument): void {
     const textStart = child.position?.start.offset;
     const textEnd = child.position?.end.offset;
     if (textStart !== undefined && textEnd !== undefined) {
-      const pathEnd = findPathEnd(children, index, source) ?? textEnd;
+      const pathEnd = pathEnds[index] ?? textEnd;
       document.zones.push({ start: textStart, end: textEnd, pathEnd });
     }
   });
 }
 
+/** Vrai pour un voisin qui prolonge un chemin : un texte ou une emphase en `_`. */
+function continuesPath(node: MdNode, source: string): boolean {
+  if (node.type === "text") {
+    return true;
+  }
+  const start = node.position?.start.offset;
+  const isEmphasis = node.type === "emphasis" || node.type === "strong";
+  return isEmphasis && start !== undefined && source[start] === "_";
+}
+
 /**
- * Fin de la suite de voisins qui prolonge le texte `children[index]` : textes et emphases en `_`.
+ * Pour chaque voisin, fin de la suite de textes et d'emphases en `_` à laquelle il appartient.
  * Les emphases en `*` l'arrêtent, car `@a.md**note**` est un chemin suivi d'un texte en gras ;
  * un `_`, lui, n'ouvre jamais d'emphase juste après une lettre ou un chiffre (CommonMark).
+ * Un seul passage, de droite à gauche : le coût reste linéaire sur un long paragraphe.
  */
-function findPathEnd(
-  children: readonly MdNode[],
-  index: number,
-  source: string,
-): number | undefined {
+function findPathEnds(children: readonly MdNode[], source: string): (number | undefined)[] {
   let end: number | undefined;
-  for (let next = index; next < children.length; next += 1) {
-    const node = children[next];
-    if (node === undefined) {
-      break;
-    }
-    const start = node.position?.start.offset;
-    const isEmphasis = node.type === "emphasis" || node.type === "strong";
-    if (node.type !== "text" && !(isEmphasis && start !== undefined && source[start] === "_")) {
-      break;
-    }
-    end = node.position?.end.offset;
-  }
-  return end;
+  return children
+    .toReversed()
+    .map((node) => {
+      end = continuesPath(node, source) ? (end ?? node.position?.end.offset) : undefined;
+      return end;
+    })
+    .reverse();
 }

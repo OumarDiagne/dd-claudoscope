@@ -4,13 +4,14 @@
  */
 import {
   type Dirent,
+  lstatSync,
   readdirSync,
   readFileSync,
   readlinkSync,
   realpathSync,
   statSync,
 } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, join, parse, relative, resolve, sep } from "node:path";
 import { isTargetFile, type LintInput, type SourceFile } from "@oumardiagne/claudoscope-core";
 
 /** Dossiers jamais parcourus, à n'importe quelle profondeur. */
@@ -60,15 +61,22 @@ export function discoverFiles(root: string): string[] {
 /** Nombre de liens symboliques suivis au plus pour un chemin : au-delà, c'est une boucle. */
 const MAX_LINKS = 40;
 
-/** Segments de `target` sous l'une des `roots`, ou `undefined` s'il est hors du dépôt. */
-function segmentsInside(roots: readonly string[], target: string): string[] | undefined {
-  for (const root of roots) {
-    const path = relative(root, target);
-    if (path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path)) {
-      return path.split(sep).filter((segment) => segment !== "");
-    }
+/** Séparateurs admis dans la cible d'un lien : `\` n'en est un que sous Windows. */
+const LINK_SEPARATOR = sep === "\\" ? /[\\/]/ : "/";
+
+/** Chemin réel de `root`, ou `root` si un dossier parent interdit de le calculer. */
+function realRoot(root: string): string {
+  try {
+    return realpathSync(root);
+  } catch {
+    return root;
   }
-  return undefined;
+}
+
+/** Dossier atteint pendant la lecture d'un chemin ; hors du dépôt, il n'est jamais consulté. */
+interface Place {
+  readonly dir: string;
+  readonly inside: boolean;
 }
 
 /**
@@ -77,11 +85,20 @@ function segmentsInside(roots: readonly string[], target: string): string[] | un
  *
  * Un lien symbolique est suivi tant qu'il reste dans le dépôt. S'il en sort, sa cible n'est jamais
  * consultée (invariant 10) et la réponse est vrai : on ne signale pas ce qu'on ne vérifie pas.
+ * Sa cible est lue segment par segment : un `..` y remonte depuis le dossier réellement atteint.
  */
 function createExists(root: string): (path: string) => boolean {
-  // Une cible absolue peut être écrite avec le chemin réel de la racine, si celle-ci passe par un lien.
-  const roots = [root, realpathSync(root)];
+  const base = realRoot(root);
   const cache = new Map<string, ReadonlyMap<string, Dirent>>();
+
+  /** Vrai pour la racine, écrite telle que demandée ou par son chemin réel. */
+  function isRoot(dir: string): boolean {
+    return relative(base, dir) === "" || relative(root, dir) === "";
+  }
+
+  function placeAt(dir: string, inside: boolean): Place {
+    return isRoot(dir) ? { dir: base, inside: true } : { dir, inside };
+  }
 
   function entriesIn(dir: string): ReadonlyMap<string, Dirent> {
     let entries = cache.get(dir);
@@ -100,39 +117,59 @@ function createExists(root: string): (path: string) => boolean {
 
   return (path) => {
     let pending = path.split("/");
-    let current = root;
+    let place: Place = { dir: base, inside: true };
     let links = 0;
     let isFile = false;
     for (let segment = pending.shift(); segment !== undefined; segment = pending.shift()) {
-      const entry = entriesIn(current).get(segment);
+      if (isFile) {
+        return false;
+      }
+      if (segment === "" || segment === ".") {
+        continue;
+      }
+      if (segment === "..") {
+        place = placeAt(dirname(place.dir), place.inside && !isRoot(place.dir));
+        continue;
+      }
+      const next = join(place.dir, segment);
+      if (!place.inside) {
+        place = placeAt(next, false);
+        continue;
+      }
+      const entry = entriesIn(place.dir).get(segment);
       if (entry === undefined) {
         return false;
       }
       if (!entry.isSymbolicLink()) {
-        current = join(current, segment);
+        place = { dir: next, inside: true };
         isFile = entry.isFile();
         continue;
+      }
+      let target: string;
+      try {
+        // Windows liste aussi comme liens des fichiers ordinaires (dédupliqués, stockés en ligne) :
+        // `lstat` fait la différence, sans consulter la cible.
+        const info = lstatSync(next);
+        if (!info.isSymbolicLink()) {
+          place = { dir: next, inside: true };
+          isFile = info.isFile();
+          continue;
+        }
+        target = readlinkSync(next);
+      } catch {
+        return false;
       }
       links += 1;
       if (links > MAX_LINKS) {
         return false;
       }
-      let target: string;
-      try {
-        target = resolve(current, readlinkSync(join(current, segment)));
-      } catch {
-        return false;
+      const prefix = parse(target).root;
+      if (prefix !== "") {
+        place = placeAt(resolve(place.dir, prefix), false);
       }
-      const inside = segmentsInside(roots, target);
-      if (inside === undefined) {
-        return true;
-      }
-      // La cible est relue depuis la racine : ses propres segments peuvent être des liens.
-      pending = [...inside, ...pending];
-      current = root;
-      isFile = false;
+      pending = [...target.slice(prefix.length).split(LINK_SEPARATOR), ...pending];
     }
-    return isFile;
+    return !place.inside || isFile;
   };
 }
 

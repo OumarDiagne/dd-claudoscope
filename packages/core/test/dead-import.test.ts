@@ -175,6 +175,16 @@ describe("dead-import : `_` d'un nom de fichier lus comme une emphase", () => {
     expect(run(`${content}\n`, existsIn("a.md"))).toEqual([]);
   });
 
+  it("ne relit pas une emphase déjà traversée par un chemin", () => {
+    const content = "@docs/__@scope__/x.md\n";
+    expect(run(content, existsIn("docs/__@scope__/x.md"))).toEqual([]);
+    expect(run(content, existsIn()).map((f) => f.column)).toEqual([1]);
+  });
+
+  it("lit une espace échappée au-delà de l'emphase", () => {
+    expect(run("@a/__b__/c\\ d.md\n", existsIn("a/__b__/c d.md"))).toEqual([]);
+  });
+
   it("ne signale qu'une fois un import situé dans une emphase voisine", () => {
     const findings = run("texte __voir @x.md ici__ et @y.md\n", existsIn());
     expect(findings.map((f) => f.column)).toEqual([14, 29]);

@@ -16,12 +16,27 @@ function decodePercent(target: string): string {
 }
 
 /**
- * Cible à citer dans le message : telle qu'écrite, sauf si des `%xx` y cachent un secret. On cite
- * alors la forme décodée, la seule que le masquage de `lint()` sait reconnaître.
+ * Décode chaque `%xx` valide, même si d'autres ne le sont pas (`#100%`). Un octet qui ne forme
+ * aucun caractère devient `\uFFFD` : laissé tel quel, il collerait une lettre ou un chiffre au
+ * secret qui le suit, et le masquage ne reconnaîtrait plus ce secret.
  */
-function quotedTarget(url: string): string {
-  const decoded = decodePercent(url);
-  return maskSecrets(decoded) === decoded ? url : decoded;
+function decodeEveryPercent(text: string): string {
+  return text.replace(/(?:%[0-9A-Fa-f]{2})+/g, (run) => {
+    const decoded = decodePercent(run);
+    return decoded === run
+      ? run.replace(/%../g, (byte) => decodePercent(byte).replace(/^%..$/, "\uFFFD"))
+      : decoded;
+  });
+}
+
+/**
+ * Chemin à citer dans le message : tel qu'écrit, sauf si des `%xx` y cachent un secret. On cite
+ * alors la forme décodée, la seule que le masquage sait reconnaître.
+ */
+function quoted(path: string): string {
+  const masked = maskSecrets(path);
+  const decoded = decodeEveryPercent(masked);
+  return maskSecrets(decoded) === decoded ? masked : maskSecrets(decoded);
 }
 
 /**
@@ -54,7 +69,7 @@ export const deadLink: Rule = {
         path: ctx.path,
         line,
         column,
-        message: `Lien mort : « ${quotedTarget(link.url)} » ne mène à aucun fichier (${resolved}).`,
+        message: `Lien mort : « ${quoted(link.url)} » ne mène à aucun fichier (${quoted(resolved)}).`,
       });
     }
     return findings;

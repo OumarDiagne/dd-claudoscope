@@ -321,6 +321,10 @@ describe("secret : invariant 6, les autres règles ne divulguent rien", () => {
     ["ancre d'un lien", `[x](absent.md#${token})`, "dead-link"],
     ["préfixe encodé en %xx", `[x](%67hp_${body}.md)`, "dead-link"],
     ["séparateur encodé en %xx", `[x](docs%2F${token}.md)`, "dead-link"],
+    ["`%` invalide dans l'ancre, séparateur encodé", `[x](docs%2F${token}.md#100%)`, "dead-link"],
+    ["`%` invalide dans l'ancre, préfixe encodé", `[x](%67hp_${body}.md#100%)`, "dead-link"],
+    ["`%` invalide dans le chemin", `[x](50%/docs%2F${token}.md)`, "dead-link"],
+    ["octet invalide collé au jeton", `[x](docs%2F%FF${token}.md)`, "dead-link"],
     ["préfixe encodé en entité", `[x](&#103;hp_${body}.md)`, "dead-link"],
   ])("%s", (_cas, content, ruleId) => {
     const findings = lint({
